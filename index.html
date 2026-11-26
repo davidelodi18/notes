@@ -32,7 +32,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "26 nov 2026 · gruppi rotti dal copia-incolla sistemati";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "26 nov 2026 · colonne allargabili, carattere senza salti di pagina";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -74,9 +74,14 @@ input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
 
 /* ── layout ─────────────────────────────────────────── */
 .app{display:flex;height:100vh;overflow:hidden}
-.col-sections{width:216px;flex:none;background:var(--shell);border-right:1px solid var(--line);display:flex;flex-direction:column}
-.col-list{width:296px;flex:none;background:#f4f6f4;border-right:1px solid var(--line);display:flex;flex-direction:column}
+.col-sections{width:var(--w-sez,216px);flex:none;position:relative;background:var(--shell);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.col-list{width:var(--w-lista,296px);flex:none;position:relative;background:#f4f6f4;border-right:1px solid var(--line);display:flex;flex-direction:column}
 .col-doc{flex:1;background:var(--paper);overflow-y:auto;position:relative}
+/* bordo trascinabile tra le colonne: allarga o stringe sezioni ed elenco (doppio clic = larghezza normale) */
+.col-resize{position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:col-resize;z-index:40;touch-action:none}
+.col-resize::after{content:'';position:absolute;top:0;bottom:0;left:3px;width:2px;background:transparent;transition:background .15s}
+.col-resize:hover::after,.col-resize.attivo::after{background:var(--accent)}
+body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
 
 .brand{padding:18px 16px 12px;display:flex;align-items:baseline;gap:8px}
 .brand h1{font-family:var(--serif);font-size:21px;font-weight:600;margin:0;letter-spacing:-.01em}
@@ -668,6 +673,7 @@ input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
   @supports not (overflow-x: clip){ body{overflow-x:visible} }
   .app{display:block;height:auto;overflow:visible}
   .col-sections,.col-list,.col-doc{width:auto;border-right:0;height:auto;max-width:100%}
+  .col-resize{display:none}
   .col-doc{overflow:visible}
   .col-list,.nav{overflow:visible}
   .col-sections{border-bottom:1px solid var(--line)}
@@ -2138,7 +2144,7 @@ function RichText({value, onChange, placeholder, docKey}){
     tutte.sort((a, b)=>b.compareBoundaryPoints(Range.START_TO_START, a));
     inMultiplo.current = true;
     try{
-      tutte.forEach(r=>{ try{ ref.current.focus(); sel.removeAllRanges(); sel.addRange(r); salvaRange(); fn(); }catch(e){} });
+      tutte.forEach(r=>{ try{ ref.current.focus({preventScroll:true}); sel.removeAllRanges(); sel.addRange(r); salvaRange(); fn(); }catch(e){} });
     } finally { inMultiplo.current = false; svuotaAltreSel(); }
     return true;
   };
@@ -2146,7 +2152,7 @@ function RichText({value, onChange, placeholder, docKey}){
   const cmd = (c,v)=>{
     if(suOgniSelezione(()=>cmd(c, v))) return;
     if(STILE_CMD[c] && applicaStileCelle(STILE_CMD[c], true)) return;   // celle selezionate
-    ref.current.focus();
+    ref.current.focus({preventScroll:true});
     /* grassetto e corsivo li metto io, pezzo per pezzo: il comando del browser non riusciva a cambiare
        il testo che ha già uno stile suo (es. "font-weight: 400" lasciato dal pennello o da un copia-incolla),
        e Ctrl+B sembrava non fare niente */
@@ -2305,7 +2311,7 @@ function RichText({value, onChange, placeholder, docKey}){
   const cmdCss = (c,v)=>{
     if(suOgniSelezione(()=>cmdCss(c, v))) return;
     if(c === 'foreColor' && applicaStileCelle({color:v})) { setPal(null); return; }
-    ref.current.focus(); ripristinaRange();
+    ref.current.focus({preventScroll:true}); ripristinaRange();
     if(c === 'foreColor' && applicaStileTesto({color:v})) { setPal(null); return; }
     try{ document.execCommand('styleWithCSS', false, true); }catch(e){}
     document.execCommand(c, false, v);
@@ -2329,7 +2335,7 @@ function RichText({value, onChange, placeholder, docKey}){
   const evidenzia = (v) => {
     if(suOgniSelezione(()=>evidenzia(v))) return;
     if(applicaStileCelle({backgroundColor: v === 'transparent' ? '' : v})) { setPal(null); return; }
-    ref.current.focus(); ripristinaRange();
+    ref.current.focus({preventScroll:true}); ripristinaRange();
     if(v !== 'transparent' && applicaStileTesto({backgroundColor:v})) { setPal(null); return; }
     try{ document.execCommand('styleWithCSS', false, true); }catch(e){}
     if(!document.execCommand('hiliteColor', false, v)) document.execCommand('backColor', false, v);
@@ -2769,7 +2775,7 @@ function RichText({value, onChange, placeholder, docKey}){
 
   const setAllineamento = (v) => {
     if(applicaStileCelle({textAlign: v || ''})) { setPal(null); return; }
-    ref.current.focus(); ripristinaRange();
+    ref.current.focus({preventScroll:true}); ripristinaRange();
     const bl = blocchiSelezionati();
     if(!bl.length){ setPal(null); return; }
     bl.forEach(el=>{ if(v) el.style.textAlign = v; else el.style.removeProperty('text-align'); });
@@ -2869,7 +2875,7 @@ function RichText({value, onChange, placeholder, docKey}){
   };
   const setInterlinea = (v) => {
     if(applicaStileCelle({lineHeight: v || ''})) { setPal(null); return; }
-    ref.current.focus(); ripristinaRange();
+    ref.current.focus({preventScroll:true}); ripristinaRange();
     const righe = righeDellaSelezione();
     if(!righe.length){ setPal(null); alert('Metti il cursore nella riga, o seleziona le righe, di cui cambiare l\'interlinea.'); return; }
     righe.forEach(el=>{
@@ -2883,13 +2889,13 @@ function RichText({value, onChange, placeholder, docKey}){
       if(!el.getAttribute('style')) el.removeAttribute('style');
     });
     salvaRange();
-    emit(true); setPal(null); ref.current.focus();
+    emit(true); setPal(null); ref.current.focus({preventScroll:true});
   };
   /* ═══ spazio prima / dopo il paragrafo ═══
      L'interlinea è lo spazio DENTRO la riga; la distanza tra un titolo e la riga sotto
      è invece il margine dei paragrafi: si regola qui, come "Spaziatura prima/dopo" di Word. */
   const setSpazio = (lato, v) => {
-    ref.current.focus(); ripristinaRange();
+    ref.current.focus({preventScroll:true}); ripristinaRange();
     const righe = righeDellaSelezione();
     if(!righe.length){ setPal(null); alert('Metti il cursore nella riga, o seleziona le righe, di cui cambiare lo spazio.'); return; }
     const k = lato === 'prima' ? 'marginTop' : 'marginBottom';
@@ -2898,11 +2904,11 @@ function RichText({value, onChange, placeholder, docKey}){
       if(!el.getAttribute('style')) el.removeAttribute('style');
     });
     salvaRange();
-    emit(true); setPal(null); ref.current.focus();
+    emit(true); setPal(null); ref.current.focus({preventScroll:true});
   };
   /* attacca la riga a quella di sopra: niente spazio né sotto la riga sopra né sopra questa */
   const attaccaSopra = () => {
-    ref.current.focus(); ripristinaRange();
+    ref.current.focus({preventScroll:true}); ripristinaRange();
     const righe = righeDellaSelezione();
     if(!righe.length){ setPal(null); alert('Metti il cursore nella riga da avvicinare a quella di sopra.'); return; }
     const prima = righe[0];
@@ -2918,7 +2924,7 @@ function RichText({value, onChange, placeholder, docKey}){
       if(/^(UL|OL)$/.test(sopra.tagName) && sopra.lastElementChild) sopra.lastElementChild.style.marginBottom = '0px';
     }
     salvaRange();
-    emit(true); setPal(null); ref.current.focus();
+    emit(true); setPal(null); ref.current.focus({preventScroll:true});
   };
   const spazioAttuale = (lato) => {
     const r = rangeRef.current;
@@ -2963,7 +2969,7 @@ function RichText({value, onChange, placeholder, docKey}){
     if(suOgniSelezione(()=>setCorpo(px))) return;
     const st = {fontSize: px + 'px'};
     if(applicaStileCelle(st)) return;
-    ref.current.focus(); ripristinaRange();
+    ref.current.focus({preventScroll:true}); ripristinaRange();
     if(applicaStileTesto(st)) return;
     const bl = blocchiSelezionati();
     if(!bl.length) return;
@@ -2974,7 +2980,7 @@ function RichText({value, onChange, placeholder, docKey}){
     if(suOgniSelezione(()=>setFamiglia(v))) return;
     const st = {fontFamily: v};
     if(applicaStileCelle(st)) return;
-    ref.current.focus(); ripristinaRange();
+    ref.current.focus({preventScroll:true}); ripristinaRange();
     if(v && applicaStileTesto(st)) return;
     const bl = blocchiSelezionati();
     if(!bl.length) return;
@@ -2987,7 +2993,7 @@ function RichText({value, onChange, placeholder, docKey}){
 
   /* elenco con le caselle da spuntare: si accende e si spegne sullo stesso elenco */
   const elencoSpunte = () => {
-    ref.current.focus(); ripristinaRange();
+    ref.current.focus({preventScroll:true}); ripristinaRange();
     let lista = listaCorrente();
     if(lista && lista.classList.contains('cklist')){
       lista.classList.remove('cklist');
@@ -3101,7 +3107,7 @@ function RichText({value, onChange, placeholder, docKey}){
     }
     if(n === 1) ol.removeAttribute('start'); else ol.setAttribute('start', n);
     try{
-      ref.current.focus();
+      ref.current.focus({preventScroll:true});
       const r = document.createRange(); r.selectNodeContents(li); r.collapse(false);
       const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
       salvaRange();
@@ -3134,7 +3140,7 @@ function RichText({value, onChange, placeholder, docKey}){
     }
     // il cursore torna alla fine della voce
     try{
-      ref.current.focus();
+      ref.current.focus({preventScroll:true});
       const r = document.createRange(); r.selectNodeContents(li); r.collapse(false);
       const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
       salvaRange();
@@ -3251,7 +3257,7 @@ function RichText({value, onChange, placeholder, docKey}){
     let cap = fig.querySelector('figcaption');
     if(!cap){ cap = document.createElement('figcaption'); fig.appendChild(cap); }
     lasciaImg();
-    ref.current.focus();
+    ref.current.focus({preventScroll:true});
     const r = document.createRange(); r.selectNodeContents(cap); r.collapse(false);
     const sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(r);
   };
@@ -3557,7 +3563,7 @@ function RichText({value, onChange, placeholder, docKey}){
     const cella = cellaRef.current;
     setModo('sel'); applicaModo('sel');
     if(cella && cella.isConnected){ selRef.current = [cella]; attivaRef.current = cella; fuocoRef.current = cella; disegnaSel(); posizionaBox(cella); }
-    ref.current.focus();
+    ref.current.focus({preventScroll:true});
   };
 
   /* ═══ dove mettere i comandi della tabella ═══
@@ -4621,7 +4627,7 @@ function RichText({value, onChange, placeholder, docKey}){
       return;
     }
 
-    if(!daSelezione){ ref.current.focus(); ripristinaRange(); }
+    if(!daSelezione){ ref.current.focus({preventScroll:true}); ripristinaRange(); }
     const sel = window.getSelection();
     if(!sel || sel.isCollapsed){
       if(daSelezione) return;                       // niente selezione: resto in attesa
@@ -4746,7 +4752,7 @@ function RichText({value, onChange, placeholder, docKey}){
 
   /* a capo dentro la cella, per chi non ha Maiusc+Invio (telefono) */
   const aCapoInCella = () => {
-    ref.current.focus(); ripristinaRange();
+    ref.current.focus({preventScroll:true}); ripristinaRange();
     document.execCommand('insertLineBreak');
     emit();
   };
@@ -4834,7 +4840,7 @@ function RichText({value, onChange, placeholder, docKey}){
       emit(true);
       return;
     }
-    ref.current.focus(); ripristinaRange();
+    ref.current.focus({preventScroll:true}); ripristinaRange();
     document.execCommand('insertHTML', false, html + '<p><br></p>');
     emit(true);
   };
@@ -4846,7 +4852,7 @@ function RichText({value, onChange, placeholder, docKey}){
       setBusy('Inserisco la foto…');
       try{
         const dataUrl = await compressImage(f, 1600, 0.88, true);
-        ref.current.focus();
+        ref.current.focus({preventScroll:true});
         if(doveEra && doveEra.startContainer.isConnected){ const s = window.getSelection(); s.removeAllRanges(); s.addRange(doveEra); }
         document.execCommand('insertHTML', false, `<figure><img src="${dataUrl}" alt="immagine incollata"><figcaption></figcaption></figure><p><br></p>`);
         emit(true);
@@ -4864,7 +4870,7 @@ function RichText({value, onChange, placeholder, docKey}){
       try{
         const dataUrl = await compressImage(f);
         const cap = '';
-        ref.current.focus();
+        ref.current.focus({preventScroll:true});
         document.execCommand('insertHTML', false,
           `<figure><img src="${dataUrl}" alt="${f.name.replace(/"/g,'')}"><figcaption>${cap}</figcaption></figure><p><br></p>`);
         emit();
@@ -4877,7 +4883,7 @@ function RichText({value, onChange, placeholder, docKey}){
   const addLinkDoc = () => {
     salvaRange();
     window.dispatchEvent(new CustomEvent('q-scegli-doc', {detail:{ quando: (d) => {
-      ref.current.focus(); ripristinaRange();
+      ref.current.focus({preventScroll:true}); ripristinaRange();
       const testo = (window.getSelection() && window.getSelection().toString()) || '';
       cmd('insertHTML', htmlLinkDoc(d, testo) + '&nbsp;');
     }}}));
@@ -4935,7 +4941,7 @@ function RichText({value, onChange, placeholder, docKey}){
               onChange={e=>setCorpoScritto(e.target.value.replace(/[^0-9.,]/g,''))}
               onKeyDown={e=>{
                 if(e.key === 'Enter'){ e.preventDefault(); corpoFatto.current = true; applicaCorpoScritto(true); }
-                else if(e.key === 'Escape'){ e.preventDefault(); setCorpoScritto(''); setCorpoFocus(false); ref.current.focus(); ripristinaRange(); }
+                else if(e.key === 'Escape'){ e.preventDefault(); setCorpoScritto(''); setCorpoFocus(false); ref.current.focus({preventScroll:true}); ripristinaRange(); }
                 else if(e.key === 'ArrowUp' || e.key === 'ArrowDown'){
                   e.preventDefault();
                   const n = parseFloat((corpoScritto || fmtVisto.corpo || '17').replace(',','.')) || 17;
@@ -5443,7 +5449,7 @@ function RichText({value, onChange, placeholder, docKey}){
             e.preventDefault();                       // incolla senza formato
             if(navigator.clipboard && navigator.clipboard.readText){
               navigator.clipboard.readText().then(t=>{
-                ref.current.focus(); ripristinaRange();
+                ref.current.focus({preventScroll:true}); ripristinaRange();
                 document.execCommand('insertText', false, t); emit();
               }).catch(()=>alert('Il browser non mi lascia leggere gli appunti: usa Ctrl+Maiusc+V del sistema.'));
             }
@@ -5576,7 +5582,7 @@ function AutoLine({value, onChange, placeholder, className, onEnter, autofocus})
   useEffect(()=>{ const h=()=>fit(); window.addEventListener('resize',h); return ()=>window.removeEventListener('resize',h); },[]);
   useEffect(()=>{
     if(autofocus && ref.current){
-      ref.current.focus();
+      ref.current.focus({preventScroll:true});
       ref.current.scrollIntoView({block:'center', behavior:'smooth'});
     }
   },[]);
@@ -7193,6 +7199,22 @@ function App(){
   const [modalNew,setModalNew] = useState(false);
   const [salvato,setSalvato] = useState('');
   const [mobileView,setMobileView] = useState('nav'); // nav | doc
+  /* larghezza delle colonne di sinistra, regolabile trascinando il bordo; ricordata su questo dispositivo */
+  const [larg,setLarg] = useState(()=>{ const v = local.get('quaderno:larghezze') || {}; return {sez: v.sez || 216, lista: v.lista || 296}; });
+  const [trascinoCol,setTrascinoCol] = useState(null);
+  const LIMITI = {sez:[150, 440], lista:[200, 640]};
+  const iniziaLarg = (quale) => (e) => {
+    e.preventDefault();
+    const x0 = e.clientX, w0 = larg[quale];
+    setTrascinoCol(quale); document.body.classList.add('col-trascino');
+    let ultimo = larg;
+    const mv = (ev) => { const [mn, mx] = LIMITI[quale]; const w = Math.round(Math.max(mn, Math.min(mx, w0 + ev.clientX - x0)));
+      setLarg(p => { ultimo = {...p, [quale]: w}; return ultimo; }); };
+    const su = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', su);
+      document.body.classList.remove('col-trascino'); setTrascinoCol(null); local.set('quaderno:larghezze', ultimo); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', su);
+  };
+  const larghezzaNormale = (quale) => setLarg(p => { const n = {...p, [quale]: quale === 'sez' ? 216 : 296}; local.set('quaderno:larghezze', n); return n; });
   /* sul telefono, se il documento aperto sparisce (eliminato, cestinato, archiviato da un altro dispositivo…)
      si torna all'elenco: prima restava una pagina vuota "Nessun documento aperto" senza via d'uscita */
   useEffect(()=>{
@@ -7387,7 +7409,7 @@ function App(){
                   }}>
                   <span className="tri">{espansa ? '▾' : '▸'}</span>
                   <span className="ic" style={{color:f.colore}}>▣</span>
-                  <span className="t">{f.nome}</span>
+                  <span className="t" title={f.nome}>{f.nome}</span>
                   {todoR > 0 &&
                     <span className="q todo" title="cose ancora da fare in questa cartella">{todoR}</span>}
                   <span className="q">{nRamo || ''}</span>
@@ -7423,7 +7445,7 @@ function App(){
                         setSelDoc(d.id); setMobileView('doc');
                       }}>
                       {selMulti && <span className={'segno'+(scelti.indexOf(d.id)>=0?' on':'')}>✓</span>}
-                      <div className="t">{d.titolo||'Senza titolo'}</div>
+                      <div className="t" title={d.titolo||''}>{d.titolo||'Senza titolo'}</div>
                       <div className="m">
                         {d.data && <span>{fmtDate(d.data)}</span>}
                         {d.tipo==='riunione' && <span className="tag meet">{d.stato||'riunione'}</span>}
@@ -8214,9 +8236,11 @@ function App(){
     : (window.innerWidth<=900 && mobileView==='nav' && col==='doc') ? ' hide-m' : '';
 
   return (
-    <div className="app">
+    <div className="app" style={{'--w-sez': larg.sez + 'px', '--w-lista': larg.lista + 'px'}}>
       {/* colonna sezioni */}
       <div className={'col-sections'+mobileHide('nav')}>
+        <div className={'col-resize'+(trascinoCol==='sez'?' attivo':'')} onPointerDown={iniziaLarg('sez')} onDoubleClick={()=>larghezzaNormale('sez')}
+          title="Trascina per allargare o stringere · doppio clic: larghezza normale"></div>
         <div className="brand">
           <span className={'dot'+(HAS_FB?'':' off')} title={HAS_FB?'Sincronizzato':'Solo su questo dispositivo'}></span>
           <h1>Quaderno</h1>
@@ -8253,7 +8277,7 @@ function App(){
                 onDragLeave={()=>setDragSu(null)}
                 onDrop={e=>{e.preventDefault(); spostaDoc(e.dataTransfer.getData('text/plain'), s.id); setDragSu(null);}}>
                 <span className="chip" style={{background:s.colore}}></span>
-                <span className="name">{s.nome}</span>
+                <span className="name" title={s.nome}>{s.nome}</span>
                 {todoRamo(s.id)>0 && <span className="n todo" title="cose ancora da fare qui dentro">{todoRamo(s.id)}</span>}
                 <span className="n">{countRamo(s.id)||''}</span>
                 <span className="edit" onClick={e=>{e.stopPropagation(); setModalSez({sezione:s});}}>✎</span>
@@ -8275,6 +8299,8 @@ function App(){
 
       {/* colonna elenco */}
       <div className={'col-list'+mobileHide('list')}>
+        <div className={'col-resize'+(trascinoCol==='lista'?' attivo':'')} onPointerDown={iniziaLarg('lista')} onDoubleClick={()=>larghezzaNormale('lista')}
+          title="Trascina per allargare o stringere · doppio clic: larghezza normale"></div>
         <div className="list-head">
           <h2>{q.trim()? 'Risultati' : selSez==='ATTIVITA'? 'Attività' : selSez==='SPAZIO'? 'Spazio'
              : selSez==='CESTINO'? 'Cestino' : selSez==='ARCHIVIO'? 'Archivio'
@@ -8348,7 +8374,7 @@ function App(){
                   setSelDoc(d.id); setMobileView('doc');
                 }}>
                 {selMulti && <span className={'segno'+(scelti.indexOf(d.id)>=0?' on':'')}>✓</span>}
-                <div className="t">{d.titolo||'Senza titolo'}</div>
+                <div className="t" title={d.titolo||''}>{d.titolo||'Senza titolo'}</div>
                 <div className="m">
                   {d.data && <span>{fmtDate(d.data)}</span>}
                   {d.tipo==='riunione' && <span className="tag meet">{d.stato||'riunione'}</span>}
