@@ -32,7 +32,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "26 nov 2026 · colonne allargabili, carattere senza salti di pagina";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "26 nov 2026 · trascinare nelle cartelle più comodo";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -150,6 +150,8 @@ body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .riga-cart .ed{opacity:0;color:var(--muted);font-size:12px;padding:0 3px}
 .riga-cart:hover .ed{opacity:1}
 .riga-cart.drop{background:var(--accent-soft)!important;box-shadow:inset 0 0 0 1px var(--accent)}
+.gruppo-cart.drop{box-shadow:0 0 0 2px var(--accent);background:#f3f8f5}
+.list.drop-elenco{box-shadow:inset 0 0 0 2px rgba(47,111,78,.25)}
 .riga-cart.indietro{color:var(--muted);font-size:13px;padding:8px 11px}
 .riga-cart.nuova{color:var(--muted);border:1px dashed var(--line)}
 .riga-cart.nuova:hover{border-color:var(--accent);color:var(--accent)}
@@ -7395,18 +7397,24 @@ function App(){
             const sotto = figlieDi(f.id);
             const nRamo = countRamo(f.id), todoR = todoRamo(f.id);
             return (
-              <div key={f.id} className={'gruppo-cart'+(espansa?' aperta':'')+(liv?' sotto':'')} style={{borderLeft:'3px solid '+f.colore}}>
+              <div key={f.id} className={'gruppo-cart'+(espansa?' aperta':'')+(liv?' sotto':'')+(dragSu===f.id?' drop':'')} style={{borderLeft:'3px solid '+f.colore}}
+                /* si può lasciare il documento in tutta l'area della cartella, anche in mezzo ai suoi documenti;
+                   tenendolo sopra una cartella chiusa per un attimo, si apre da sola */
+                onDragOver={e=>{ e.preventDefault(); e.stopPropagation(); scorriTrascinando(e);
+                  if(dragSu !== f.id) setDragSu(f.id);
+                  if(!espansa && !apriTimer.current[f.id]) apriTimer.current[f.id] = setTimeout(()=>{ apriTimer.current[f.id] = null;
+                    setAperte(p=>{ if(p[f.id]) return p; const n = {...p, [f.id]: true}; local.set('quaderno:cartAperte', n); return n; }); }, 700); }}
+                onDragLeave={e=>{ if(!e.currentTarget.contains(e.relatedTarget)){ if(dragSu === f.id) setDragSu(null); clearTimeout(apriTimer.current[f.id]); apriTimer.current[f.id] = null; } }}
+                onDrop={e=>{
+                  e.preventDefault(); e.stopPropagation();
+                  clearTimeout(apriTimer.current[f.id]); apriTimer.current[f.id] = null;
+                  const ids = e.dataTransfer.getData('text/plain').split(',').filter(Boolean);
+                  ids.forEach(id=>spostaDoc(id, f.id));
+                  setDragSu(null); setScelti([]);
+                  setAperte(p=>({...p,[f.id]:true}));
+                }}>
                 <button className={'riga-cart'+(dragSu===f.id?' drop':'')} style={{background: tinta(f.colore, espansa ? 0.09 : 0.055)}}
-                  onClick={()=>apriChiudi(f.id)}
-                  onDragOver={e=>{e.preventDefault(); setDragSu(f.id);}}
-                  onDragLeave={()=>setDragSu(null)}
-                  onDrop={e=>{
-                    e.preventDefault();
-                    const ids = e.dataTransfer.getData('text/plain').split(',').filter(Boolean);
-                    ids.forEach(id=>spostaDoc(id, f.id));
-                    setDragSu(null); setScelti([]);
-                    setAperte(p=>({...p,[f.id]:true}));
-                  }}>
+                  onClick={()=>apriChiudi(f.id)}>
                   <span className="tri">{espansa ? '▾' : '▸'}</span>
                   <span className="ic" style={{color:f.colore}}>▣</span>
                   <span className="t" title={f.nome}>{f.nome}</span>
@@ -7462,6 +7470,15 @@ function App(){
             );
   };
   const [dragSu,setDragSu] = useState(null);       // dove sto trascinando
+  const apriTimer = useRef({});                    // cartelle chiuse che si aprono tenendoci sopra un documento
+  /* trascinando vicino al bordo alto o basso dell'elenco, l'elenco scorre da solo */
+  const scorriTrascinando = (e) => {
+    const box = e.currentTarget.closest ? e.currentTarget.closest('.list') : null;
+    if(!box) return;
+    const r = box.getBoundingClientRect(), zona = 60;
+    if(e.clientY < r.top + zona) box.scrollTop -= Math.ceil((r.top + zona - e.clientY) / 4);
+    else if(e.clientY > r.bottom - zona) box.scrollTop += Math.ceil((e.clientY - (r.bottom - zona)) / 4);
+  };
   const [selMulti,setSelMulti] = useState(false);  // modalità "scegli più documenti"
   const [scelti,setScelti] = useState([]);         // id dei documenti scelti
   const [modalSposta,setModalSposta] = useState(null);
@@ -8339,7 +8356,18 @@ function App(){
           <button className="btn sm" disabled={pdfBusy} onClick={()=>esportaSezione('pdf')} title="Esporta l'elenco in PDF">{pdfBusy?'PDF…':'PDF'}</button>
         </div>
         )}
-        <div className="list">
+        <div className={'list'+(dragSu==='ELENCO'?' drop-elenco':'')}
+          onDragOver={e=>{ if(!(e.dataTransfer.types||[]).includes('text/plain')) return; scorriTrascinando(e);
+            if(selSez && sezioni[selSez] && !q.trim()){ e.preventDefault(); if(dragSu !== 'ELENCO') setDragSu('ELENCO'); } }}
+          onDragLeave={e=>{ if(!e.currentTarget.contains(e.relatedTarget) && dragSu === 'ELENCO') setDragSu(null); }}
+          onDrop={e=>{
+            // lasciato fuori dalle cartelle: il documento torna nella sezione aperta
+            if(!(selSez && sezioni[selSez]) || q.trim()) return;
+            e.preventDefault();
+            const ids = e.dataTransfer.getData('text/plain').split(',').filter(Boolean);
+            ids.forEach(id=>{ const d = documenti[id]; if(d && d.sezioneId !== selSez) spostaDoc(id, selSez); });
+            setDragSu(null); setScelti([]);
+          }}>
           {!q.trim() && selSez && selSez!=='ATTIVITA' && selSez!=='SPAZIO' && selSez!=='CESTINO' && selSez!=='ARCHIVIO' && figlieDi(selSez).map(f=>cartellaAlbero(f, 0))}
           {docList.length===0 && !figlieDi(selSez||'').length && (
             <div className="empty">
