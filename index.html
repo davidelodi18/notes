@@ -32,7 +32,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "17 nov 2026 · cartelle dentro le cartelle, menu ⋯ con elimina";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "26 nov 2026 · sciogli i gruppi anche tutti insieme";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -424,7 +424,7 @@ input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
 .rt .grp.chiuso > .grp-t{margin-bottom:4px}
 .rt .grp.chiuso > .grp-t::before{content:'▸'}
 .rt .grp.chiuso > .grp-c{display:none}
-.rt .grp.chiuso > .grp-t::after{content:'…';color:var(--muted);margin-left:8px;font-weight:400}
+.rt .grp.chiuso > .grp-t::after{content:'… contenuto nascosto';color:var(--muted);margin-left:8px;font-weight:400;font-size:12px;font-style:italic}
 .rt .grp-c{border-left:2px solid var(--line-soft);padding-left:14px;margin-left:7px}
 .rt .grp-c > *:first-child{margin-top:0}
 .rt .grp-c table{margin-top:0}
@@ -2682,7 +2682,36 @@ function RichText({value, onChange, placeholder, docKey}){
     emit(true);
   };
 
+  /* scioglie dei gruppi interi: il titolo torna una riga normale e il contenuto esce, nell'ordine in cui era */
+  const sciogliInteri = (gruppi) => {
+    const prof = (g) => { let n = 0, x = g; while(x && x !== ref.current){ x = x.parentElement; n++; } return n; };
+    gruppi.slice().sort((a,b)=>prof(b)-prof(a)).forEach(g=>{        // prima quelli più interni
+      if(!g.isConnected) return;
+      const tit = Array.from(g.children).find(c=>c.classList.contains('grp-t'));
+      const cnt = Array.from(g.children).find(c=>c.classList.contains('grp-c'));
+      if(tit && tit.textContent.replace(/\u00a0/g,'').trim()){
+        const p = document.createElement('p'); p.innerHTML = tit.innerHTML;
+        g.parentNode.insertBefore(p, g);
+      }
+      if(cnt) while(cnt.firstChild) g.parentNode.insertBefore(cnt.firstChild, g);
+      g.remove();
+    });
+  };
   const sciogli = () => {
+    /* selezione che prende più gruppi (anche tutto il documento con Ctrl/Cmd+A) o il titolo di un gruppo:
+       li sciolgo tutti, interi. Prima ne scioglieva al massimo uno e gli altri restavano con la freccetta. */
+    const s0 = window.getSelection();
+    const r0 = (s0 && s0.rangeCount) ? s0.getRangeAt(0) : null;
+    if(r0 && !s0.isCollapsed && ref.current.contains(r0.commonAncestorContainer)){
+      const toccati = Array.from(ref.current.querySelectorAll('.grp')).filter(g=>r0.intersectsNode(g));
+      const conTitolo = toccati.filter(g=>{ const t = Array.from(g.children).find(c=>c.classList.contains('grp-t')); return t && r0.intersectsNode(t); });
+      if(toccati.length > 1 || conTitolo.length){
+        sciogliInteri(toccati);
+        s0.removeAllRanges();
+        emit(true);
+        return;
+      }
+    }
     const g = dentroGruppo();
     if(!g){ alert('Metti il cursore dentro un gruppo, o seleziona le righe da farne uscire.'); return; }
 
