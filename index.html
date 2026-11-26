@@ -32,7 +32,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "26 nov 2026 · meno spazio tra i gruppi";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "26 nov 2026 · gruppi rotti dal copia-incolla sistemati";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -2485,6 +2485,26 @@ function RichText({value, onChange, placeholder, docKey}){
     const commenti = []; let c; while((c = w.nextNode())) commenti.push(c);
     commenti.forEach(x=>{ const pp = x.parentNode; x.remove(); cambiato = true;
       if(pp && pp !== ref.current && pp.tagName === 'P' && !pp.textContent.trim() && !pp.querySelector('img,br,table')) pp.remove(); });
+    /* titoli e contenuti di gruppo rimasti senza il loro contenitore (succede copiando un gruppo da un altro foglio):
+       si vedeva la freccetta ma non era un gruppo vero, quindi non si apriva, non si chiudeva e non si scioglieva.
+       Titolo + contenuto vicini tornano un gruppo; i pezzi da soli tornano testo normale. */
+    Array.from(ref.current.querySelectorAll('.grp-t, .grp-c')).forEach(x=>{
+      if(!x.isConnected || (x.parentElement && x.parentElement.classList.contains('grp'))) return;
+      const pulisci = (el) => { el.removeAttribute('style'); };
+      if(x.classList.contains('grp-t')){
+        const dopo = x.nextElementSibling;
+        if(dopo && dopo.classList.contains('grp-c') && !(dopo.parentElement && dopo.parentElement.classList.contains('grp')) && dopo.parentElement === x.parentElement){
+          const g = document.createElement('div'); g.className = 'grp';
+          x.parentNode.insertBefore(g, x); pulisci(x); pulisci(dopo); g.appendChild(x); g.appendChild(dopo);
+        } else {
+          const pp = document.createElement('p'); pp.innerHTML = x.innerHTML; x.replaceWith(pp);
+        }
+      } else {
+        while(x.firstChild) x.parentNode.insertBefore(x.firstChild, x);
+        x.remove();
+      }
+      cambiato = true;
+    });
     Array.from(ref.current.querySelectorAll('.grp')).forEach(g=>{
       if(!g.isConnected) return;
       let t = Array.from(g.children).find(x=>x.classList.contains('grp-t'));
