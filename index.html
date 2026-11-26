@@ -32,7 +32,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "26 nov 2026 · sciogli i gruppi anche tutti insieme";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "26 nov 2026 · meno spazio tra i gruppi";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -416,7 +416,11 @@ input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
 .rt li{margin:3px 0}
 .rt blockquote{border-left:2px solid var(--accent);margin:12px 0;padding-left:14px;color:var(--ink-soft);font-style:italic}
 .rt a{color:var(--accent)}
-.rt .grp{margin:22px 0}
+.rt .grp{margin:14px 0}
+/* gruppi chiusi uno sotto l'altro: stanno vicini, come un indice */
+.rt .grp.chiuso{margin:4px 0}
+/* la riga vuota lasciata tra un gruppo e l'altro (serve per scrivere lì in mezzo) resta, ma bassissima finché è vuota */
+.rt .grp + p:has(> br:only-child), .rt .grp + p:empty{margin:0;font-size:4px;line-height:6px;min-height:6px}
 .rt .grp-t{font-weight:600;position:relative;padding-left:22px;margin-bottom:12px}
 .rt .grp-t::before{content:'▾';position:absolute;left:0;top:1px;color:var(--muted);font-size:13px;cursor:pointer;
   width:20px;font-family:var(--sans)}
