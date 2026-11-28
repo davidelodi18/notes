@@ -6,6 +6,12 @@
 <title>Quaderno — appunti e riunioni</title>
 <!-- app sulla schermata Home (iPhone, iPad, Android) -->
 <link rel="manifest" href="manifest.webmanifest">
+<script>
+/* app usabile anche senza rete: il service worker tiene una copia dell'app e delle librerie */
+if('serviceWorker' in navigator && location.protocol === 'https:'){
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+}
+</script>
 <meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "26 nov 2026 · trascinare nelle cartelle più comodo";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "28 nov 2026 · funziona anche fuori linea";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -150,6 +156,9 @@ body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .riga-cart .ed{opacity:0;color:var(--muted);font-size:12px;padding:0 3px}
 .riga-cart:hover .ed{opacity:1}
 .riga-cart.drop{background:var(--accent-soft)!important;box-shadow:inset 0 0 0 1px var(--accent)}
+.fuori-linea{position:fixed;left:12px;bottom:12px;z-index:80;max-width:min(560px,calc(100vw - 24px));background:#5a3d16;color:#fff;
+  font-size:12.5px;padding:8px 12px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.2);line-height:1.35}
+.fuori-linea.invio{background:#2f6f4e}
 .gruppo-cart.drop{box-shadow:0 0 0 2px var(--accent);background:#f3f8f5}
 .list.drop-elenco{box-shadow:inset 0 0 0 2px rgba(47,111,78,.25)}
 .riga-cart.indietro{color:var(--muted);font-size:13px;padding:8px 11px}
@@ -789,6 +798,47 @@ const local = {
   get(k){ try{ const v = localStorage.getItem(k); return v?JSON.parse(v):null; }catch(e){ return mem[k]||null; } },
   set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ mem[k]=v; } }
 };
+
+/* ═══════════ fuori linea ═══════════
+   Una copia di sezioni e documenti resta su questo dispositivo (IndexedDB): l'app si apre e si usa anche senza rete.
+   Le modifiche fatte fuori linea restano in una "coda" sul dispositivo e partono appena torna la connessione,
+   anche se nel frattempo l'app è stata chiusa. */
+const offDB = (()=>{
+  let pr = null;
+  const apri = () => pr || (pr = new Promise((ok, ko)=>{
+    try{
+      const rq = indexedDB.open('quaderno-offline', 1);
+      rq.onupgradeneeded = () => { rq.result.createObjectStore('kv'); };
+      rq.onsuccess = () => ok(rq.result); rq.onerror = () => ko(rq.error);
+    }catch(e){ ko(e); }
+  }));
+  const tx = (modo, fn) => apri().then(db=>new Promise((ok, ko)=>{
+    const t = db.transaction('kv', modo); const st = t.objectStore('kv'); const r = fn(st);
+    t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error);
+  }));
+  return {
+    get: (k) => tx('readonly', st=>st.get(k)).catch(()=>null),
+    set: (k, v) => tx('readwrite', st=>st.put(v, k)).catch(()=>{}),
+  };
+})();
+/* coda delle scritture non ancora confermate dal server: {percorso: {v, ts}} — vale l'ultima per ogni percorso */
+let codaMem = null, codaPronta = null;
+const codaCarica = () => codaPronta || (codaPronta = offDB.get(ROOT + ':coda').then(c=>{ codaMem = c || {}; return codaMem; }));
+const codaSalva = () => offDB.set(ROOT + ':coda', codaMem || {});
+const scriviFB = (percorso, valore) => {
+  if(!HAS_FB || !fbDb) return;
+  const ts = Date.now();
+  codaCarica().then(()=>{ codaMem[percorso] = {v: valore === undefined ? null : valore, ts}; codaSalva(); });
+  fbDb.ref(percorso).set(valore === undefined ? null : valore).then(()=>{
+    codaCarica().then(()=>{ if(codaMem[percorso] && codaMem[percorso].ts === ts){ delete codaMem[percorso]; codaSalva(); } });
+  }).catch(()=>{});
+};
+/* all'avvio rimando quello che era rimasto in coda (fatto fuori linea con l'app poi chiusa) */
+const codaRiprova = () => codaCarica().then(c=>{
+  Object.keys(c).forEach(per=>{ const x = c[per];
+    fbDb.ref(per).set(x.v).then(()=>{ if(codaMem[per] && codaMem[per].ts === x.ts){ delete codaMem[per]; codaSalva(); } }).catch(()=>{}); });
+  return Object.keys(c).length;
+});
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const nowISO = () => new Date().toISOString();
@@ -7249,7 +7299,7 @@ function App(){
 
   const salvaFmt = (nuovo) => {
     setFmt(nuovo); setModalFmt(false);
-    if(HAS_FB) fbDb.ref(ROOT+'/formato').set(nuovo);
+    if(HAS_FB) scriviFB(ROOT+'/formato', nuovo);
     else local.set(ROOT+':formato', nuovo);
   };
   useEffect(()=>{ setMenuOpen(false); },[selDoc,selSez]);
@@ -7267,16 +7317,42 @@ function App(){
     if(!HAS_FB) return;
     return fbAuth.onAuthStateChanged(u=>setUser(u||null));
   },[]);
+  /* collegato o no: se manca la rete per più di un paio di secondi compare l'avviso "fuori linea" */
+  const [inLinea,setInLinea] = useState(true);
+  const [inCoda,setInCoda] = useState(0);
+  useEffect(()=>{
+    if(!HAS_FB || !fbDb) return;
+    const r = fbDb.ref('.info/connected');
+    let timer = null;
+    const cb = r.on('value', sn=>{
+      clearTimeout(timer);
+      if(sn.val()) setInLinea(true);
+      else timer = setTimeout(()=>setInLinea(false), 2500);
+    });
+    const t = setInterval(()=>{ if(codaMem) setInCoda(Object.keys(codaMem).length); }, 1500);
+    return ()=>{ r.off('value', cb); clearTimeout(timer); clearInterval(t); };
+  },[]);
 
   /* caricamento dati */
   useEffect(()=>{
     if(HAS_FB){
       if(!user) return;
+      let vivo = true, arrivato = false;
+      // prima la copia sul dispositivo (si apre subito, anche senza rete), poi i dati veri dal server
+      Promise.all([offDB.get(ROOT+':sezioni'), offDB.get(ROOT+':documenti'), codaCarica()]).then(([sz, dc, coda])=>{
+        if(!vivo || arrivato || !sz || !Object.keys(sz).length) return;
+        // ci applico sopra le modifiche ancora in coda, così non "tornano indietro"
+        const s2 = {...sz}, d2 = {...(dc||{})};
+        Object.keys(coda||{}).forEach(per=>{ const m = per.match(/\/(sezioni|documenti)\/([^/]+)$/); if(!m) return;
+          const dest = m[1] === 'sezioni' ? s2 : d2; const v = coda[per].v; if(v) dest[m[2]] = v; else delete dest[m[2]]; });
+        setSezioni(s2); setDocumenti(d2); setPronto(true);
+      });
+      codaRiprova();
       const rs = fbDb.ref(ROOT+'/sezioni');
       const rd = fbDb.ref(ROOT+'/documenti');
-      const a = rs.on('value', s=>{ setSezioni(s.val()||{}); setPronto(true); });
-      const b = rd.on('value', s=>setDocumenti(s.val()||{}));
-      return ()=>{ rs.off('value',a); rd.off('value',b); };
+      const a = rs.on('value', s=>{ arrivato = true; const v = s.val()||{}; setSezioni(v); setPronto(true); offDB.set(ROOT+':sezioni', v); });
+      const b = rd.on('value', s=>{ arrivato = true; const v = s.val()||{}; setDocumenti(v); offDB.set(ROOT+':documenti', v); });
+      return ()=>{ vivo = false; rs.off('value',a); rd.off('value',b); };
     } else {
       setSezioni(local.get(ROOT+':sezioni')||{});
       setDocumenti(local.get(ROOT+':documenti')||{});
@@ -7288,7 +7364,7 @@ function App(){
   const saveSez = useCallback((id,obj)=>{
     setSezioni(p=>{ const n={...p}; if(obj) n[id]=obj; else delete n[id];
       if(!HAS_FB) local.set(ROOT+':sezioni', n); return n; });
-    if(HAS_FB) fbDb.ref(ROOT+'/sezioni/'+id).set(obj||null);
+    if(HAS_FB) scriviFB(ROOT+'/sezioni/'+id, obj||null);
   },[]);
 
   /* copia di sicurezza: tengo le ultime versioni di ogni documento */
@@ -7334,7 +7410,7 @@ function App(){
       const n={...p}; if(obj) n[id]=obj; else delete n[id];
       if(!HAS_FB) local.set(ROOT+':documenti', n); return n;
     });
-    if(HAS_FB) fbDb.ref(ROOT+'/documenti/'+id).set(obj||null);
+    if(HAS_FB) scriviFB(ROOT+'/documenti/'+id, obj||null);
     setSalvato('Salvato'); setTimeout(()=>setSalvato(''), 1600);
   },[]);
 
@@ -8254,6 +8330,13 @@ function App(){
 
   return (
     <div className="app" style={{'--w-sez': larg.sez + 'px', '--w-lista': larg.lista + 'px'}}>
+      {HAS_FB && user && (!inLinea || inCoda > 0) && (
+        <div className={'fuori-linea'+(inLinea?' invio':'')}>
+          {inLinea
+            ? <>↻ Invio delle modifiche fatte fuori linea… ({inCoda})</>
+            : <>● Fuori linea — puoi lavorare: le modifiche restano su questo dispositivo{inCoda ? ` (${inCoda} in attesa)` : ''} e si salvano online appena torna la rete</>}
+        </div>
+      )}
       {/* colonna sezioni */}
       <div className={'col-sections'+mobileHide('nav')}>
         <div className={'col-resize'+(trascinoCol==='sez'?' attivo':'')} onPointerDown={iniziaLarg('sez')} onDoubleClick={()=>larghezzaNormale('sez')}
