@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "1 dic 2026 · colori delle cartelle a scelta";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "1 dic 2026 · trova e sostituisci";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -469,6 +469,20 @@ body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .modal-schizzo .lav-tools{top:-14px}
 .rt figcaption{font-family:var(--sans);font-size:12.5px;color:var(--muted);margin-top:5px}
 .rt-wrap{position:relative}
+::highlight(q-trova){background-color:#fde68a;color:inherit}
+::highlight(q-trova-cur){background-color:#f59e0b;color:#fff}
+.trova-bar{display:flex;flex-direction:column;gap:5px;padding:7px 8px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:#fbfcfb;width:100%;max-width:560px;box-sizing:border-box}
+.trova-riga{display:flex;align-items:center;gap:4px;flex-wrap:nowrap}
+.trova-in{flex:1;min-width:80px;padding:5px 8px !important;font-size:14px;border:1px solid var(--line);border-radius:6px}
+.trova-conta{font-size:12px;color:var(--muted);white-space:nowrap;padding:0 4px}
+.rt-tools .trova-bar button{min-width:28px;padding:4px 6px}
+.rt-tools .trova-bar .trova-opz{font-size:12px;font-weight:600}
+.rt-tools .trova-bar .trova-opz.on,.rt-tools button.on{background:#e3efe8;color:var(--ink)}
+.rt-tools .trova-bar .trova-az{border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px}
+@media(max-width:900px){
+  .trova-bar{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);max-width:none;z-index:60;box-shadow:0 6px 20px rgba(23,33,29,.18);background:#fff}
+  .trova-in{font-size:16px}
+}
 .rt-ctx{position:absolute;z-index:7;display:flex;gap:3px;align-items:center;padding:4px;background:var(--paper);
   border:1px solid #c9ded2;border-radius:var(--radius);box-shadow:0 3px 12px rgba(23,33,29,.14);
   font-size:12.5px;color:#255840;white-space:nowrap}
@@ -5038,8 +5052,143 @@ function RichText({value, onChange, placeholder, docKey}){
 
   const peso = kb(value);
 
+  /* ═══ trova e sostituisci, come in Word ═══
+     Le parole trovate si evidenziano senza toccare il testo (CSS Highlight); la sostituzione cambia
+     solo le lettere, così grassetto, colori e corpo restano quelli di prima. */
+  const [trova, setTrova] = useState(null);          // {q, r, maiusc, intera}
+  const [trovaN, setTrovaN] = useState({tot:0, i:0});
+  const trovaIdx = useRef(0);
+  const trovaInRef = useRef(null);
+  const trovaRx = (t) => {
+    if(!t || !t.q) return null;
+    let src = t.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if(t.intera) src = '(?<![\\p{L}\\p{N}_])' + src + '(?![\\p{L}\\p{N}_])';
+    try{ return new RegExp(src, 'gu' + (t.maiusc ? '' : 'i')); }catch(e){ return null; }
+  };
+  const RX_BLK = /^(P|DIV|LI|TD|TH|H1|H2|H3|H4|H5|H6|BLOCKQUOTE|PRE|UL|OL|TABLE|TR|FIGURE)$/;
+  // tutte le corrispondenze, come intervalli sui nodi di testo (mai a cavallo di due righe o celle)
+  const trovaTutte = (t) => {
+    const rx = trovaRx(t); const root = ref.current;
+    if(!rx || !root) return [];
+    const nodi = []; let testo = '';
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n, bloccoPrima = null;
+    while((n = w.nextNode())){
+      let b = n.parentNode; while(b && b !== root && !(b.nodeType === 1 && RX_BLK.test(b.tagName))) b = b.parentNode;
+      if(nodi.length && b !== bloccoPrima) testo += '\n';
+      bloccoPrima = b;
+      nodi.push({n, da: testo.length}); testo += n.data;
+    }
+    const dove = (pos, fine) => {
+      let lo = 0, hi = nodi.length - 1;
+      while(lo < hi){ const m = (lo + hi + 1) >> 1; if(nodi[m].da <= pos - (fine ? 1 : 0)) lo = m; else hi = m - 1; }
+      return [nodi[lo].n, pos - nodi[lo].da];
+    };
+    const out = []; let m;
+    rx.lastIndex = 0;
+    while((m = rx.exec(testo))){
+      if(!m[0].length){ rx.lastIndex++; continue; }
+      const [a, ao] = dove(m.index, false), [z, zo] = dove(m.index + m[0].length, true);
+      try{ const r = document.createRange(); r.setStart(a, ao); r.setEnd(z, zo); out.push(r); }catch(e){}
+    }
+    return out;
+  };
+  const trovaMostra = (vai) => {
+    const tutte = trovaTutte(trova);
+    const tot = tutte.length;
+    if(trovaIdx.current >= tot) trovaIdx.current = 0;
+    const i = trovaIdx.current;
+    if(window.CSS && CSS.highlights && window.Highlight){
+      CSS.highlights.set('q-trova', new Highlight(...tutte));
+      if(tot) CSS.highlights.set('q-trova-cur', new Highlight(tutte[i])); else CSS.highlights.delete('q-trova-cur');
+    }
+    setTrovaN({tot, i});
+    if(vai && tot){
+      const r = tutte[i].getBoundingClientRect();
+      if(r.top < 140 || r.bottom > window.innerHeight - 60) window.scrollBy({top: r.top - window.innerHeight / 2.5, behavior:'smooth'});
+      if(!(window.CSS && CSS.highlights)){ const sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(tutte[i]); }
+    }
+    return tutte;
+  };
+  const trovaSpegni = () => { try{ CSS.highlights.delete('q-trova'); CSS.highlights.delete('q-trova-cur'); }catch(e){} };
+  const trovaApri = () => {
+    const sl = window.getSelection();
+    let q = '';
+    if(sl && sl.rangeCount && !sl.isCollapsed && ref.current && ref.current.contains(sl.anchorNode)){
+      const t = sl.toString(); if(t.length < 80 && t.indexOf('\n') < 0) q = t;
+    }
+    setTrova(p=>({ q: q || (p && p.q) || '', r: (p && p.r) || '', maiusc: !!(p && p.maiusc), intera: !!(p && p.intera) }));
+    setTimeout(()=>{ if(trovaInRef.current){ trovaInRef.current.focus(); trovaInRef.current.select(); } }, 0);
+  };
+  const trovaChiudi = () => { setTrova(null); trovaSpegni(); if(ref.current) ref.current.focus({preventScroll:true}); };
+  const trovaPasso = (d) => {
+    const tot = trovaN.tot; if(!tot) return;
+    trovaIdx.current = (trovaIdx.current + d + tot) % tot;
+    trovaMostra(true);
+  };
+  // cambia le lettere dell'intervallo lasciando gli stili: il testo nuovo va nel primo pezzo
+  const sostituisciIn = (r, testo) => {
+    const a = r.startContainer, z = r.endContainer;
+    if(a === z){ a.replaceData(r.startOffset, r.endOffset - r.startOffset, testo); return; }
+    const w = document.createTreeWalker(ref.current, NodeFilter.SHOW_TEXT);
+    w.currentNode = a; const mezzo = []; let n;
+    while((n = w.nextNode()) && n !== z) mezzo.push(n);
+    const ao = r.startOffset, zo = r.endOffset;
+    a.replaceData(ao, a.data.length - ao, testo);
+    mezzo.forEach(x=>{ x.data = ''; });
+    z.deleteData(0, zo);
+  };
+  const trovaSostituisci = () => {
+    const tutte = trovaTutte(trova); if(!tutte.length) return;
+    const i = Math.min(trovaIdx.current, tutte.length - 1);
+    sostituisciIn(tutte[i], trova.r || '');
+    emit(true);
+    // resto sulla prossima corrispondenza (quella dopo il testo appena messo)
+    trovaIdx.current = i; trovaMostra(true);
+  };
+  const trovaSostituisciTutto = () => {
+    const tutte = trovaTutte(trova); if(!tutte.length) return;
+    for(let k = tutte.length - 1; k >= 0; k--) sostituisciIn(tutte[k], trova.r || '');
+    emit(true);
+    trovaIdx.current = 0;
+    const n = tutte.length;
+    trovaMostra(false);
+    setTrovaN(x=>({...x, fatte: n}));
+  };
+  useEffect(()=>{
+    if(!trova){ trovaSpegni(); return; }
+    trovaIdx.current = 0; trovaMostra(true);
+  }, [trova && trova.q, trova && trova.maiusc, trova && trova.intera]);
+  // il testo cambia mentre la barra è aperta: rifaccio il conto
+  useEffect(()=>{
+    if(!trova || !ref.current) return;
+    const el = ref.current; let t = null;
+    const f = () => { clearTimeout(t); t = setTimeout(()=>trovaMostra(false), 200); };
+    el.addEventListener('input', f);
+    return ()=>{ el.removeEventListener('input', f); clearTimeout(t); };
+  }, [!!trova, trova && trova.q, trova && trova.maiusc, trova && trova.intera]);
+  useEffect(()=>()=>trovaSpegni(), [docKey]);
+  // Ctrl/Cmd+F apre la ricerca, Ctrl/Cmd+H (o Cmd+Alt+F) la sostituzione: al posto di quella del browser
+  const trovaApriRef = useRef(trovaApri); trovaApriRef.current = trovaApri;
+  useEffect(()=>{
+    const k = (e) => {
+      if(!(e.ctrlKey || e.metaKey) || !ref.current) return;
+      const f = e.code === 'KeyF' || e.key === 'f' || e.key === 'F';
+      const h = (e.code === 'KeyH' || e.key === 'h' || e.key === 'H') && e.ctrlKey && !e.metaKey;
+      if(!f && !h) return;
+      const primo = document.querySelector('.rt');
+      const dentro = ref.current.closest('.rt-box') && ref.current.closest('.rt-box').contains(document.activeElement);
+      if(!dentro && primo !== ref.current) return;
+      if(!ref.current.offsetParent) return;
+      e.preventDefault(); e.stopPropagation();
+      trovaApriRef.current();
+    };
+    document.addEventListener('keydown', k, true);
+    return ()=>document.removeEventListener('keydown', k, true);
+  }, []);
+
   return (
-    <div>
+    <div className="rt-box">
       {ritaglio && <ModalRitaglio src={ritaglio.src} onClose={()=>setRitaglio(null)} onApply={applicaRitaglio}/>}
       {schizzo && (
         <div className="overlay" onMouseDown={e=>{ if(e.target===e.currentTarget && confirm('Chiudere senza inserire il disegno?')) setSchizzo(null); }}>
@@ -5104,6 +5253,9 @@ function RichText({value, onChange, placeholder, docKey}){
             {fmtVisto.fam.startsWith('X:') && <option value={fmtVisto.fam}>{fmtVisto.famNome}</option>}
             {FAMIGLIE.map(f=><option key={f.n} value={f.v || 'DEF'}>{f.n}</option>)}
           </select>
+          <button onClick={()=>trova ? trovaChiudi() : trovaApri()} className={trova ? 'on' : ''} title="Trova e sostituisci (Ctrl/Cmd+F)">
+            <svg className="ic-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.5 12.5 4.5 4.5"/></svg>
+          </button>
           </div>
           <div className="rt-schede">
             {SCHEDE_RT.map(([k, n])=>(
@@ -5112,6 +5264,35 @@ function RichText({value, onChange, placeholder, docKey}){
             ))}
           </div>
         </div>
+        {trova && (
+          <div className="trova-bar" onMouseDown={e=>{ if(e.target.tagName !== 'INPUT') e.preventDefault(); }}>
+            <div className="trova-riga">
+              <input ref={trovaInRef} className="trova-in" value={trova.q} placeholder="Trova…" spellCheck={false}
+                onChange={e=>setTrova(t=>({...t, q: e.target.value}))}
+                onKeyDown={e=>{
+                  if(e.key === 'Enter'){ e.preventDefault(); trovaPasso(e.shiftKey ? -1 : 1); }
+                  else if(e.key === 'Escape'){ e.preventDefault(); trovaChiudi(); }
+                }}/>
+              <span className="trova-conta">{trova.q ? (trovaN.tot ? `${trovaN.i + 1} di ${trovaN.tot}` : 'nessuno') : ''}</span>
+              <button disabled={!trovaN.tot} onClick={()=>trovaPasso(-1)} title="Precedente (Maiusc+Invio)">↑</button>
+              <button disabled={!trovaN.tot} onClick={()=>trovaPasso(1)} title="Successivo (Invio)">↓</button>
+              <button className={'trova-opz'+(trova.maiusc?' on':'')} onClick={()=>setTrova(t=>({...t, maiusc: !t.maiusc}))} title="Distingui maiuscole e minuscole">Aa</button>
+              <button className={'trova-opz'+(trova.intera?' on':'')} onClick={()=>setTrova(t=>({...t, intera: !t.intera}))} title="Solo parole intere (per i numeri: 12 non trova 120)">ab|</button>
+              <button onClick={trovaChiudi} title="Chiudi (Esc)">✕</button>
+            </div>
+            <div className="trova-riga">
+              <input className="trova-in" value={trova.r} placeholder="Sostituisci con…" spellCheck={false}
+                onChange={e=>setTrova(t=>({...t, r: e.target.value}))}
+                onKeyDown={e=>{
+                  if(e.key === 'Enter'){ e.preventDefault(); (e.ctrlKey || e.metaKey) ? trovaSostituisciTutto() : trovaSostituisci(); }
+                  else if(e.key === 'Escape'){ e.preventDefault(); trovaChiudi(); }
+                }}/>
+              <button className="trova-az" disabled={!trovaN.tot} onClick={trovaSostituisci} title="Sostituisce quello evidenziato e passa al successivo (Invio)">Sostituisci</button>
+              <button className="trova-az" disabled={!trovaN.tot} onClick={trovaSostituisciTutto} title="Sostituisce tutte le corrispondenze del foglio (Ctrl/Cmd+Invio)">Tutti</button>
+              {trovaN.fatte ? <span className="trova-conta">{trovaN.fatte} sostituiti · Ctrl/Cmd+Z annulla</span> : null}
+            </div>
+          </div>
+        )}
         {schedaVista !== 'base' && (
         <div className="rt-pannello">
           {schedaVista === 'testo' && (<>
