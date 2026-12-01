@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "28 nov 2026 · funziona anche fuori linea";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "1 dic 2026 · elenchi che si tolgono sempre";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -2201,6 +2201,69 @@ function RichText({value, onChange, placeholder, docKey}){
     return true;
   };
 
+  /* ═══ togliere un elenco ═══ */
+  const liDelCursore = () => {
+    const sel = window.getSelection(); if(!sel || !sel.rangeCount) return null;
+    const r0 = sel.getRangeAt(0);
+    let n = r0.startContainer; if(n.nodeType === 3) n = n.parentElement;
+    if(n && /^(UL|OL)$/.test(n.tagName)) n = n.children[Math.min(r0.startOffset, n.children.length - 1)] || n;   // selezione "dell'elenco intero"
+    const li = n && n.closest ? n.closest('li') : null;
+    return li && ref.current.contains(li) && /^(UL|OL)$/.test(li.parentElement.tagName) ? li : null;
+  };
+  // sottoelenchi messi direttamente dentro un elenco (succede incollando da Word): li rimetto dentro la voce di sopra
+  const sistemaAnnidamento = (radice) => {
+    Array.from(radice.querySelectorAll('ul > ul, ul > ol, ol > ul, ol > ol')).forEach(l=>{
+      const prima = l.previousElementSibling;
+      if(prima && prima.tagName === 'LI') prima.appendChild(l);
+      else { const li = document.createElement('li'); li.style.listStyleType = 'none'; l.parentNode.insertBefore(li, l); li.appendChild(l); }
+    });
+  };
+  const togliElenco = () => {
+    const sel = window.getSelection(); if(!sel || !sel.rangeCount) return false;
+    const r = sel.getRangeAt(0);
+    const li0 = liDelCursore(); if(!li0) return false;
+    // l'elenco più esterno
+    let radice = li0.parentElement;
+    for(let x = radice.parentElement; x && x !== ref.current; x = x.parentElement) if(/^(UL|OL)$/.test(x.tagName)) radice = x;
+    sistemaAnnidamento(radice);
+    // le voci da togliere: quella del cursore, o tutte quelle toccate dalla selezione (anche nei sottoelenchi)
+    const proprie = (li) => Array.from(li.childNodes).filter(n=>!(n.nodeType === 1 && /^(UL|OL)$/.test(n.tagName)));
+    let voci = r.collapsed ? [li0] : Array.from(radice.querySelectorAll('li')).filter(li=>proprie(li).some(n=>r.intersectsNode(n)));
+    if(!voci.length) voci = [li0];
+    const fatti = [];
+    voci.forEach(li=>{
+      const lista = li.parentElement; if(!lista) return;
+      const prima = Array.from(lista.children).filter(x=>x.tagName === 'LI').indexOf(li);
+      const p = document.createElement('p');
+      const sotto = [];
+      Array.from(li.childNodes).forEach(n=>{ if(n.nodeType === 1 && /^(UL|OL)$/.test(n.tagName)) sotto.push(n); else p.appendChild(n); });
+      if(!p.textContent.replace(/\u200b/g,'').trim() && !p.querySelector('img,br,table')) p.appendChild(document.createElement('br'));
+      // quello che viene dopo la voce va in un elenco nuovo, sotto il paragrafo
+      const dopo = []; for(let x = li.nextSibling; x; x = x.nextSibling) dopo.push(x);
+      let seconda = null;
+      if(dopo.some(x=>x.nodeType === 1)){
+        seconda = lista.cloneNode(false);
+        dopo.forEach(x=>seconda.appendChild(x));
+        if(lista.tagName === 'OL') seconda.setAttribute('start', String((parseInt(lista.getAttribute('start') || '1', 10) || 1) + prima + 1));
+      }
+      li.remove();
+      const padre = lista.parentNode, dove = lista.nextSibling;
+      padre.insertBefore(p, dove);
+      sotto.forEach(x=>padre.insertBefore(x, dove));
+      if(seconda) padre.insertBefore(seconda, dove);
+      if(!lista.querySelector('li')) lista.remove();
+      fatti.push(p);
+    });
+    if(!fatti.length) return false;
+    try{
+      const nr = document.createRange();
+      if(r.collapsed){ nr.selectNodeContents(fatti[0]); nr.collapse(false); }
+      else { nr.setStart(fatti[0], 0); nr.setEnd(fatti[fatti.length-1], fatti[fatti.length-1].childNodes.length); }
+      sel.removeAllRanges(); sel.addRange(nr);
+    }catch(err){}
+    return true;
+  };
+
   const cmd = (c,v)=>{
     if(suOgniSelezione(()=>cmd(c, v))) return;
     if(STILE_CMD[c] && applicaStileCelle(STILE_CMD[c], true)) return;   // celle selezionate
@@ -2217,6 +2280,18 @@ function RichText({value, onChange, placeholder, docKey}){
             return c === 'bold' ? eGrassetto(cs.fontWeight) : (cs.fontStyle === 'italic' || cs.fontStyle === 'oblique'); });
           const st = c === 'bold' ? {fontWeight: tutti ? 'normal' : 'bold'} : {fontStyle: tutti ? 'normal' : 'italic'};
           if(applicaStileTesto(st)){ setTimeout(aggiornaFmtVisto, 0); return; }
+        }
+      }
+    }
+    /* premere di nuovo il pulsante dell'elenco su un elenco dello stesso tipo: lo tolgo io, riga per riga.
+       Il comando del browser negli elenchi annidati o incollati da Word spostava solo di un livello,
+       oppure lasciava pezzi rotti, e l'elenco "non si toglieva". */
+    if(c === 'insertUnorderedList' || c === 'insertOrderedList'){
+      const li = liDelCursore();
+      if(li){
+        const tipo = li.parentElement.tagName;
+        if((c === 'insertUnorderedList' && tipo === 'UL' && !li.parentElement.classList.contains('cklist')) || (c === 'insertOrderedList' && tipo === 'OL')){
+          if(togliElenco()){ emit(true); return; }
         }
       }
     }
