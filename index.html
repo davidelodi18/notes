@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "1 dic 2026 · anteprima: i blocchi non si sovrappongono più";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "1 dic 2026 · colori delle cartelle a scelta";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -591,6 +591,15 @@ body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .swatches{display:flex;gap:7px;flex-wrap:wrap}
 .sw{width:26px;height:26px;border-radius:5px;border:2px solid transparent}
 .sw.on{border-color:var(--ink)}
+.sw{position:relative}
+.sw.usato::after{content:'';position:absolute;right:2px;bottom:2px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.sw-altro{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;
+  background:conic-gradient(#e74c3c,#f1c40f,#2ecc71,#3498db,#9b59b6,#e74c3c)}
+.sw-altro span{color:#fff;font-weight:700;font-size:15px;text-shadow:0 0 3px rgba(0,0,0,.5);pointer-events:none}
+.sw-altro input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:0;padding:0}
+.sw-riga{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.sw-riga .chip{width:14px;height:14px;border-radius:4px;display:inline-block}
+.sw-hex{width:92px !important;font-family:ui-monospace,Menlo,monospace;font-size:13px;padding:5px 7px !important}
 .modal-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
 
 /* ═══ blocco con PIN / Face ID e aggiornamento ═══ */
@@ -5815,8 +5824,17 @@ function ActionRow({a, onChange, onRemove, sub, mv, onEnter, autofocus}){
 function SectionModal({sezione, onSave, onDelete, onClose, count, radici, parentIniziale, figlieDi, albero, ramoDi}){
   const [nome,setNome] = useState(sezione?sezione.nome:'');
   const [descrizione,setDescrizione] = useState(sezione?sezione.descrizione||'':'');
-  const [colore,setColore] = useState(sezione?sezione.colore:COLORS[0]);
+  /* colori già usati dalle altre cartelle: per una nuova propongo il primo libero */
+  const altre = (albero||[]).map(x=>x.s).filter(x=>!sezione || x.id !== sezione.id);
+  const usati = altre.map(x=>(x.colore||'').toLowerCase());
+  const [colore,setColore] = useState(()=> sezione ? sezione.colore : (COLORS.find(c=>usati.indexOf(c.toLowerCase()) < 0) || COLORS[0]));
   const [parentId,setParentId] = useState(sezione ? (sezione.parentId||'') : (parentIniziale||''));
+  const [hex,setHex] = useState('');
+  const rgb = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(c||''); if(!m) return null; const v = parseInt(m[1],16); return [v>>16, (v>>8)&255, v&255]; };
+  const distanza = (a, b) => { const x = rgb(a), y = rgb(b); if(!x || !y) return 999; return Math.sqrt((x[0]-y[0])**2 + (x[1]-y[1])**2 + (x[2]-y[2])**2); };
+  const simili = altre.filter(x=>distanza(x.colore, colore) < 45).map(x=>x.nome);
+  const personalizzato = COLORS.every(c=>c.toLowerCase() !== (colore||'').toLowerCase());
+  const scegliHex = (v) => { setHex(v); const t = v.trim().replace(/^#?/, '#'); if(/^#[0-9a-f]{6}$/i.test(t)) setColore(t.toLowerCase()); };
   const nuovo = !sezione;
   const haFiglie = sezione ? figlieDi(sezione.id).length > 0 : false;
   const fuori = sezione ? ramoDi(sezione.id) : [];          // non si mette dentro se stessa né dentro le sue cartelle
@@ -5847,9 +5865,21 @@ function SectionModal({sezione, onSave, onDelete, onClose, count, radici, parent
         <div className="f">
           <label>Colore</label>
           <div className="swatches">
-            {COLORS.map(c=>(
-              <button key={c} className={'sw'+(c===colore?' on':'')} style={{background:c}} onClick={()=>setColore(c)}/>
-            ))}
+            {COLORS.map(c=>{
+              const chi = altre.filter(x=>(x.colore||'').toLowerCase() === c.toLowerCase()).map(x=>x.nome);
+              return <button key={c} className={'sw'+(c===colore?' on':'')+(chi.length?' usato':'')} style={{background:c}} onClick={()=>{ setColore(c); setHex(''); }}
+                title={chi.length ? 'Già usato da: ' + chi.join(', ') : 'Libero'}/>;
+            })}
+            <label className={'sw sw-altro'+(personalizzato?' on':'')} title="Scegli un colore qualsiasi"
+              style={personalizzato ? {background:colore} : null}>
+              <input type="color" value={rgb(colore) ? colore : '#2f6f4e'} onChange={e=>{ setColore(e.target.value); setHex(e.target.value); }}/>
+              {!personalizzato && <span>+</span>}
+            </label>
+          </div>
+          <div className="sw-riga">
+            <span className="chip" style={{background:colore}}></span>
+            <input className="sw-hex" value={hex || colore} onChange={e=>scegliHex(e.target.value)} placeholder="#2f6f4e" maxLength={7} spellCheck={false}/>
+            <span className="spazio-sub">{simili.length ? '⚠ Molto simile a: ' + simili.join(', ') : 'I quadratini con il puntino sono già usati'}</span>
           </div>
         </div>
         <div className="modal-foot">
