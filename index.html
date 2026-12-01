@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "1 dic 2026 · elenchi che si tolgono sempre";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "1 dic 2026 · avviso di invio solo quando serve";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -7404,7 +7404,8 @@ function App(){
       if(sn.val()) setInLinea(true);
       else timer = setTimeout(()=>setInLinea(false), 2500);
     });
-    const t = setInterval(()=>{ if(codaMem) setInCoda(Object.keys(codaMem).length); }, 1500);
+    // conto solo le modifiche in attesa da più di 5 secondi: quelle normali, mentre scrivi online, partono subito
+    const t = setInterval(()=>{ if(codaMem){ const ora = Date.now(); setInCoda(Object.values(codaMem).filter(x=>ora - (x.ts || 0) > 5000).length); } }, 1500);
     return ()=>{ r.off('value', cb); clearTimeout(timer); clearInterval(t); };
   },[]);
 
