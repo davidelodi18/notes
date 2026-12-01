@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "1 dic 2026 · avviso di invio solo quando serve";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "1 dic 2026 · anteprima: i blocchi non si sovrappongono più";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -6007,19 +6007,46 @@ function AnteprimaStampa({doc, sezione, fmt, onSave, onClose}){
     const resto = (p.spazio || []).filter(x=>x[0] !== k);
     return { ...p, spazio: v ? [...resto, [k, v]] : resto };
   });
+  /* quanto si può salire senza finire sopra il testo del blocco precedente (in mm, numero negativo o zero):
+     si mangia solo lo spazio vuoto in mezzo, mai le righe scritte */
+  const bordiTesto = (el) => {
+    let su = Infinity, giu = -Infinity;
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let t; const rg = document.createRange();
+    while((t = w.nextNode())){
+      if(!t.textContent.trim()) continue;
+      rg.selectNodeContents(t);
+      Array.from(rg.getClientRects()).forEach(r=>{ if(r.height > 0){ su = Math.min(su, r.top); giu = Math.max(giu, r.bottom); } });
+    }
+    el.querySelectorAll('img, table, figure, hr').forEach(x=>{ const r = x.getBoundingClientRect(); if(r.height > 0){ su = Math.min(su, r.top); giu = Math.max(giu, r.bottom); } });
+    return [su, giu];
+  };
+  const limiteSu = (k) => {
+    const box = pagRef.current; if(!box) return -60;
+    const el = box.querySelector(`.st-pag [data-k="${CSS.escape(k)}"]`); if(!el) return -60;
+    let prima = el.previousElementSibling;
+    while(prima && !(prima.matches && prima.matches('[data-k]'))) prima = prima.previousElementSibling;
+    if(!prima) return Math.min(0, spazioDi(k));
+    const [suQui] = bordiTesto(el), [, giuPrima] = bordiTesto(prima);
+    if(!isFinite(suQui) || !isFinite(giuPrima)) return Math.min(0, spazioDi(k));
+    const vuoto = (suQui - giuPrima) / scala - 6;          // 6 px di respiro tra le due righe
+    return Math.min(0, spazioDi(k) - Math.max(0, vuoto) / pxMm);
+  };
   // trascinando un blocco nell'anteprima lo sposto più su o più giù nel foglio
   const tira = useRef(null);
   const giuSuPagina = (e) => {
     if(e.button !== undefined && e.button !== 0) return;
     const u = e.target.closest('.st-pag [data-k]');
     if(!u) return;
-    tira.current = { k: u.getAttribute('data-k'), y0: e.clientY, base: spazioDi(u.getAttribute('data-k')), mosso: false };
+    const k = u.getAttribute('data-k');
+    tira.current = { k, y0: e.clientY, base: spazioDi(k), min: limiteSu(k), mosso: false };
   };
   const muoviPagina = (e) => {
     const t = tira.current; if(!t) return;
-    const dy = (e.clientY - t.y0) / scala;
+    let dy = (e.clientY - t.y0) / scala;
     if(!t.mosso && Math.abs(dy) < 4) return;
     t.mosso = true; e.preventDefault();
+    // più su di così finirebbe sopra il blocco precedente: mi fermo lì
+    if(t.base + dy / pxMm < t.min) dy = (t.min - t.base) * pxMm;
     t.mm = t.base + dy / pxMm;
     pagRef.current.querySelectorAll(`.st-pag [data-k="${CSS.escape(t.k)}"]`).forEach(el=>{ el.style.transform = `translateY(${dy}px)`; el.style.opacity = '.85'; });
   };
@@ -6101,7 +6128,7 @@ function AnteprimaStampa({doc, sezione, fmt, onSave, onClose}){
                     <button className={ha('insieme', u.k) ? 'on' : ''} onClick={()=>alterna('insieme', u.k)} title="Non spezzarlo fra due pagine">Tutto insieme</button>
                     <button className={ha('via', u.k) ? 'on' : ''} onClick={()=>alterna('via', u.k)}>Escludi</button>
                     <span className="st-sp">
-                      <button onClick={()=>metiSpazio(u.k, spazioDi(u.k) - 5)} title="Avvicina il blocco a quello sopra (5 mm)">↥ Più su</button>
+                      <button onClick={()=>metiSpazio(u.k, Math.max(limiteSu(u.k), spazioDi(u.k) - 5))} title="Avvicina il blocco a quello sopra (5 mm)">↥ Più su</button>
                       <button onClick={()=>metiSpazio(u.k, spazioDi(u.k) + 5)} title="Allontana il blocco da quello sopra (5 mm)">↧ Più giù</button>
                       <span className="st-mm">{spazioDi(u.k) ? (spazioDi(u.k) > 0 ? '+' : '') + spazioDi(u.k) + ' mm' : 'posizione normale'}</span>
                       {!!spazioDi(u.k) && <button onClick={()=>metiSpazio(u.k, 0)}>Azzera</button>}
