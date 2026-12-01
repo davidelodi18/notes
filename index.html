@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "1 dic 2026 · trova e sostituisci";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "1 dic 2026 · PDF senza righe accavallate";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -1203,6 +1203,55 @@ function applicaStampa(html, st, segna){
     return `<div class="${cl.join(' ')}"${segna ? ` data-k="${u.k.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"` : ''}${stile}>${u.html}</div>`;
   }).join('');
 }
+/* blocchi tirati su (margine negativo) che finirebbero sopra le righe del blocco precedente:
+   riduco lo spostamento quanto basta, così nel PDF le righe non si accavallano mai
+   (serve anche per le impaginazioni salvate prima che l'anteprima lo impedisse) */
+function bordiTestoEl(el){
+  let su = Infinity, giu = -Infinity;
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let t; const rg = document.createRange();
+  while((t = w.nextNode())){
+    if(!t.textContent.trim()) continue;
+    rg.selectNodeContents(t);
+    Array.from(rg.getClientRects()).forEach(r=>{ if(r.height > 0){ su = Math.min(su, r.top); giu = Math.max(giu, r.bottom); } });
+  }
+  el.querySelectorAll('img, table, figure, hr').forEach(x=>{ const r = x.getBoundingClientRect(); if(r.height > 0){ su = Math.min(su, r.top); giu = Math.max(giu, r.bottom); } });
+  return [su, giu];
+}
+function sistemaSovrapposti(host){
+  const pxMm = 96 / 25.4;
+  Array.from(host.querySelectorAll('.st-u')).forEach(el=>{
+    const mt = parseFloat(el.style.marginTop);
+    if(!(mt < 0)) return;
+    let prima = el.previousElementSibling;
+    while(prima && !(prima.classList && prima.classList.contains('st-u'))) prima = prima.previousElementSibling;
+    if(!prima){ el.style.marginTop = ''; return; }
+    const [su] = bordiTestoEl(el), [, giu] = bordiTestoEl(prima);
+    if(!isFinite(su) || !isFinite(giu)) return;
+    const troppo = giu + 6 - su;                       // px di sovrapposizione (con 6 px di respiro)
+    if(troppo > 0){
+      const n = Math.min(0, mt + troppo / pxMm);
+      el.style.marginTop = n < -0.2 ? n.toFixed(1) + 'mm' : '';
+    }
+  });
+}
+function senzaSovrapposti(inner, o){
+  if(!/margin-top:\s*-/.test(inner || '')) return inner;
+  try{
+    const mm = MARGINI[(o || FORMATO_DEF).margini] || MARGINI.normali;
+    const largPx = Math.round((210 - 2 * mm[1]) * 96 / 25.4);
+    let stile = document.getElementById('pdf-style');
+    if(!stile){ stile = document.createElement('style'); stile.id = 'pdf-style'; document.head.appendChild(stile); }
+    stile.textContent = pdfDomCss(o || FORMATO_DEF);
+    const host = document.createElement('div');
+    host.style.cssText = `position:absolute;left:-30000px;top:0;width:${largPx}px;background:#fff`;
+    host.innerHTML = `<div class="pdfdoc">${inner}</div>`;
+    document.body.appendChild(host);
+    sistemaSovrapposti(host);
+    const out = host.firstChild.innerHTML;
+    host.remove();
+    return out;
+  }catch(e){ return inner; }
+}
 /* tabelle larghe: più colonne ci sono, più si stringono per stare nella pagina */
 function preparaPerPdf(inner){
   try{
@@ -1361,6 +1410,7 @@ async function pdfHd(nome, contenuto, o){
 
 async function exportPdf(title, inner, filename, fmt){
   const o = fmt || FORMATO_DEF;
+  inner = senzaSovrapposti(inner, o);
   if(o.pdf === 'nitido'){          // testo vero: lo produce il browser, con il suo pannello di stampa
     printFallback(title, inner, o);
     return true;
@@ -6169,8 +6219,9 @@ function AnteprimaStampa({doc, sezione, fmt, onSave, onClose}){
       try{
         await Promise.all(Array.from(host.querySelectorAll('img')).map(im => im.complete ? 0 : new Promise(r=>{ im.onload = im.onerror = r; setTimeout(r, 3000); })));
         try{ if(document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise(r=>setTimeout(r, 1500))]); }catch(e){}
+        sistemaSovrapposti(host);
         const t = calcolaTagli(host, altPx);
-        if(vivo){ setContenuto(html); setPagine(t); }
+        if(vivo){ setContenuto(host.firstChild.innerHTML); setPagine(t); }
       } finally { host.remove(); }
     })();
     return ()=>{ vivo = false; };
@@ -6281,16 +6332,21 @@ function AnteprimaStampa({doc, sezione, fmt, onSave, onClose}){
   };
   useEffect(()=>{
     if(!sel || !pagRef.current) return;
-    const el = pagRef.current.querySelector(`.st-pag [data-k="${CSS.escape(sel)}"]`);
+    /* ogni pagina contiene tutto il documento, ritagliato: cerco la copia che si vede davvero.
+       Prima usavo la prima copia con scrollIntoView, che faceva scorrere il ritaglio della pagina 1
+       e la riempiva con il testo delle pagine dopo */
+    const copie = Array.from(pagRef.current.querySelectorAll(`.st-pag [data-k="${CSS.escape(sel)}"]`));
+    const el = copie.find(x=>{ const clip = x.closest('.pdfdoc') && x.closest('.pdfdoc').parentElement; if(!clip) return false;
+      const r = x.getBoundingClientRect(), c = clip.getBoundingClientRect(); return r.bottom > c.top + 1 && r.top < c.bottom - 1; });
     if(el){ const box = pagRef.current.getBoundingClientRect(), r = el.getBoundingClientRect();
-      if(r.top < box.top || r.top > box.bottom - 60) el.scrollIntoView({block:'center'}); }
+      if(r.top < box.top || r.top > box.bottom - 60) pagRef.current.scrollTop += r.top - box.top - box.height / 2 + 20; }
   }, [sel, pagine]);
 
   const nomeFile = (doc.titolo||'documento') + (doc.data ? ' ' + doc.data : '');
   const esporta = async (modo) => {
     onSave(daSalvare(), true);
     const inner = applicaStampa(base, st);
-    if(modo === 'stampa'){ printFallback(doc.titolo||'Documento', inner, o); return; }
+    if(modo === 'stampa'){ printFallback(doc.titolo||'Documento', senzaSovrapposti(inner, o), o); return; }
     setBusy('PDF…');
     try{ await exportPdf(doc.titolo||'Documento', inner, nomeFile, {...o, pdf:'alta'}); } finally { setBusy(''); }
   };
