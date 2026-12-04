@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "1 dic 2026 · PDF senza righe accavallate";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "4 dic 2026 · PDF: evidenziati che vanno a capo";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -1368,6 +1368,26 @@ function canvasVuoto(c){
    I tagli tra una pagina e l'altra cadono tra due righe, mai a metà di una riga, di una foto
    o di una riga di tabella; un titolo non resta da solo in fondo alla pagina. */
 const PDF_DPI = 400;
+/* html2canvas disegna lo sfondo di un evidenziato che va a capo come un unico rettangolo grande,
+   e copre il testo prima e dopo sulla stessa riga. Per il PDF spezzo l'evidenziato in pezzetti
+   (una parola ciascuno): ognuno sta su una riga sola e il suo sfondo copre solo lui. */
+function spezzaSfondi(host){
+  Array.from(host.querySelectorAll('span,mark,b,strong,i,em,u,s,a,font,code,sub,sup')).forEach(el=>{
+    const cs = getComputedStyle(el);
+    const bg = cs.backgroundColor;
+    if(!bg || bg === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(bg) || cs.display !== 'inline') return;
+    if(el.getClientRects().length < 2) return;
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); const testi = []; let t;
+    while((t = w.nextNode())) testi.push(t);
+    testi.forEach(tn=>{
+      const parti = tn.data.match(/\s*\S+\s*|\s+/g); if(!parti) return;
+      const fr = document.createDocumentFragment();
+      parti.forEach(x=>{ const sp = document.createElement('span'); sp.style.backgroundColor = bg; sp.textContent = x; fr.appendChild(sp); });
+      tn.replaceWith(fr);
+    });
+    el.style.backgroundColor = 'transparent';
+  });
+}
 async function pdfHd(nome, contenuto, o){
   const mm = MARGINI[o.margini] || MARGINI.normali;
   const pagW = 210, pagH = 297;
@@ -1386,6 +1406,7 @@ async function pdfHd(nome, contenuto, o){
       new Promise(r=>{ im.onload = im.onerror = r; setTimeout(r, 4000); })));
     try{ if(document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise(r=>setTimeout(r, 2500))]); }catch(e){}
 
+    spezzaSfondi(host);
     const tagli = calcolaTagli(host, altPx);
 
     const scala = PDF_DPI / 96;
