@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "4 dic 2026 · PDF: evidenziati che vanno a capo";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "8 dic 2026 · nessun punto elenco";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -2322,7 +2322,9 @@ function RichText({value, onChange, placeholder, docKey}){
     sistemaAnnidamento(radice);
     // le voci da togliere: quella del cursore, o tutte quelle toccate dalla selezione (anche nei sottoelenchi)
     const proprie = (li) => Array.from(li.childNodes).filter(n=>!(n.nodeType === 1 && /^(UL|OL)$/.test(n.tagName)));
-    let voci = r.collapsed ? [li0] : Array.from(radice.querySelectorAll('li')).filter(li=>proprie(li).some(n=>r.intersectsNode(n)));
+    // con una selezione prendo le voci di tutti gli elenchi toccati, non solo di quello dove inizia
+    if(!r.collapsed) sistemaAnnidamento(ref.current);
+    let voci = r.collapsed ? [li0] : Array.from(ref.current.querySelectorAll('li')).filter(li=>proprie(li).some(n=>r.intersectsNode(n)));
     if(!voci.length) voci = [li0];
     const fatti = [];
     voci.forEach(li=>{
@@ -2349,6 +2351,32 @@ function RichText({value, onChange, placeholder, docKey}){
       fatti.push(p);
     });
     if(!fatti.length) return false;
+    /* una voce di un sottoelenco diventava un paragrafo DENTRO la voce di sopra (con il pallino di quella):
+       la porto fuori fino al livello del testo normale, spezzando gli elenchi attorno, l'ordine resta quello */
+    const solleva = (p) => {
+      for(let giri = 0; giri < 20 && p.parentElement && p.parentElement.tagName === 'LI' && ref.current.contains(p.parentElement); giri++){
+        const li = p.parentElement, lista = li.parentElement;
+        const resto = []; for(let x = p.nextSibling; x; x = x.nextSibling) resto.push(x);
+        let nli = null;
+        if(resto.some(x=>x.nodeType === 1 || x.textContent.trim())){
+          nli = li.cloneNode(false); resto.forEach(x=>nli.appendChild(x));
+          const testoProprio = Array.from(nli.childNodes).some(x=>!(x.nodeType === 1 && /^(UL|OL)$/.test(x.tagName)) && x.textContent.trim());
+          if(!testoProprio) nli.style.listStyleType = 'none';
+        }
+        const dopo = []; for(let x = li.nextSibling; x; x = x.nextSibling) dopo.push(x);
+        let nl = null;
+        if(nli || dopo.some(x=>x.nodeType === 1)){
+          nl = lista.cloneNode(false);
+          if(nli) nl.appendChild(nli);
+          dopo.forEach(x=>nl.appendChild(x));
+        }
+        lista.parentNode.insertBefore(p, lista.nextSibling);
+        if(nl) lista.parentNode.insertBefore(nl, p.nextSibling);
+        if(!li.textContent.replace(/\u200b/g,'').trim() && !li.querySelector('img,table')) li.remove();
+        if(!lista.querySelector('li')) lista.remove();
+      }
+    };
+    fatti.forEach(solleva);
     try{
       const nr = document.createRange();
       if(r.collapsed){ nr.selectNodeContents(fatti[0]); nr.collapse(false); }
@@ -3050,6 +3078,16 @@ function RichText({value, onChange, placeholder, docKey}){
     if(!lista){ alert('Metti prima il cursore in un elenco.'); setPal(null); return; }
     if(v) lista.style.listStyleType = v; else lista.style.removeProperty('list-style-type');
     emit(true); setPal(null);
+  };
+
+  /* "Nessun punto elenco": le righe selezionate (o quella del cursore) tornano paragrafi normali,
+     qualunque sia l'elenco (puntato, numerato, con le caselle, annidato o incollato da Word) */
+  const nessunElenco = () => {
+    ref.current.focus({preventScroll:true});
+    if(!liDelCursore()) ripristinaRange();
+    if(togliElenco()){ emit(true); setPal(null); return; }
+    alert('Metti prima il cursore (o seleziona le righe) in un elenco puntato o numerato.');
+    setPal(null);
   };
 
   /* ═══ interlinea ═══
@@ -5473,6 +5511,9 @@ function RichText({value, onChange, placeholder, docKey}){
               <button className="split-caret" onClick={()=>setPal(pal==='segno'?null:'segno')} title="Scegli il simbolo">▾</button>
               {pal==='segno' && (
                 <div className="pal" onMouseDown={e=>e.preventDefault()}>
+                  <button className="pal-riga" onClick={nessunElenco} title="Toglie l'elenco dalle righe selezionate (o da quella del cursore): tornano testo normale">
+                    <span className="glifo">∅</span> Nessun punto elenco
+                  </button>
                   <div className="pal-tit">Elenco puntato</div>
                   {SEGNI_ELENCO.map(x=>(
                     <button key={x.v} className="pal-riga" onClick={()=>setSegnoElenco(x.v)}>
