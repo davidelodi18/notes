@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "15 dic 2026 · registrazioni su Firebase";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "15 dic 2026 · nuova registrazione da zero";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -857,6 +857,8 @@ body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .lez-live .t{color:var(--muted);font-variant-numeric:tabular-nums}
 .lez-imp{display:none}
 .lez-azzera{font-family:var(--sans,inherit);font-size:12.5px;margin-left:10px;vertical-align:middle;font-weight:400}
+.lez-sep{font-size:11px;color:var(--muted);padding:8px 6px 2px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;border-top:1px solid var(--line-soft,#eef1ee)}
+.lez-sep:first-child{border-top:0;padding-top:2px}
 .lez-amsg{font-size:12.5px;color:var(--muted);margin:4px 0 8px}
 .lez-annulla{margin-top:6px;font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:center}
 .lez-parz{color:var(--muted);font-style:italic;padding:4px 6px 4px 58px}
@@ -7747,7 +7749,10 @@ const audioTx = async (stores, mode, fn) => {
   });
 };
 const audioLeggi = docId => audioTx(['clips'], 'readonly', (tx, o) => { tx.objectStore('clips').index('doc').getAll(docId).onsuccess = e => { o.v = e.target.result; }; })
-  .then(a => (a || []).sort((x, y) => (x.t0 + x.da) - (y.t0 + y.da)));
+  .then(a => (a || []).sort(ordinaClips));
+/* le parti si ordinano per registrazione (sess, in ordine di creazione) e poi per tempo */
+const sessChiave = s => !s || s === 'base' ? '0' : s;
+const ordinaClips = (x, y) => { const a = sessChiave(x.sess), b = sessChiave(y.sess); return a < b ? -1 : a > b ? 1 : (x.t0 + x.da) - (y.t0 + y.da); };
 const audioBlob = id => audioTx(['blobs'], 'readonly', (tx, o) => { tx.objectStore('blobs').get(id).onsuccess = e => { o.v = e.target.result && e.target.result.blob; }; });
 const audioScrivi = (blob, clips) => audioTx(['blobs', 'clips'], 'readwrite', tx => {
   if(blob) tx.objectStore('blobs').put(blob);
@@ -7946,7 +7951,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
     const z = doc.lezione || {};
     const segs = Array.isArray(z.segs) ? z.segs : (z.segs && typeof z.segs === 'object' ? Object.values(z.segs) : []);
     L.current = {segs: segs.filter(g => g && g.text).map(g => ({...g})), elapsed: z.elapsed || 0,
-      notedUpTo: z.notedUpTo || 0, notes: z.notes ? lezNorm(z.notes) : null, inserito: z.inserito || null};
+      notedUpTo: z.notedUpTo || 0, notes: z.notes ? lezNorm(z.notes) : null, inserito: z.inserito || null, sessione: z.sessione || null};
   }
   const [, setGiro] = useState(0);
   const ridisegna = () => setGiro(n => n + 1);
@@ -7979,7 +7984,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
   const clips = useMemo(() => {
     if(remoti === null) return locali;
     const r = Object.values(remoti).filter(c => c && c.id).map(c => ({...c, caricato: true}));
-    return r.concat(locali.filter(c => !c.caricato && !remoti[c.id])).sort((x, y) => (x.t0 + x.da) - (y.t0 + y.da));
+    return r.concat(locali.filter(c => !c.caricato && !remoti[c.id])).sort(ordinaClips);
   }, [locali, remoti]);
   const [audioOn, setAudioOn] = useState(false);
   const [taglio, setTaglio] = useState(null);                 // {id, da, a} della parte che si sta tagliando
@@ -7996,7 +8001,8 @@ function LezionePanel({doc, onSalva, onInserisci}){
 
   const trascorso = () => L.current.elapsed + (tStart.current ? (Date.now() - tStart.current) / 1000 : 0);
   const foto = () => JSON.parse(JSON.stringify({segs: L.current.segs, elapsed: Math.round(trascorso()),
-    notedUpTo: L.current.notedUpTo, notes: L.current.notes, inserito: L.current.inserito || null}));
+    notedUpTo: L.current.notedUpTo, notes: L.current.notes, inserito: L.current.inserito || null, sessione: L.current.sessione || null}));
+  const sessOra = () => L.current.sessione || 'base';   // la registrazione in corso (ognuna riparte da 0:00)
   const salvaOra = () => { clearTimeout(salvaT.current); salvaT.current = null; rif.current.onSalva(docId, foto()); };
   const sporco = () => { if(!salvaT.current) salvaT.current = setTimeout(salvaOra, 10000); };
   const inFondo = () => { const b = boxRef.current; return !b || b.scrollHeight - b.scrollTop - b.clientHeight < 70; };
@@ -8006,8 +8012,8 @@ function LezionePanel({doc, onSalva, onInserisci}){
     testo = String(testo || '').trim(); if(!testo) return;
     scendi.current = inFondo();
     const t = Math.round(trascorso()), s = L.current.segs, last = s[s.length - 1];
-    if(!extra && last && !last.mine && !last.closed && t - last.t < 45 && last.text.length < 450) last.text += ' ' + testo;
-    else s.push({t, text: testo, ...(extra || {})});
+    if(!extra && last && !last.mine && !last.closed && (last.s || 'base') === sessOra() && t - last.t < 45 && last.text.length < 450) last.text += ' ' + testo;
+    else s.push({t, text: testo, ...(L.current.sessione ? {s: L.current.sessione} : {}), ...(extra || {})});
     ridisegna(); sporco();
   };
 
@@ -8150,7 +8156,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
     if(!A.chunks.length){ if(fine){ chiudendo.current.delete(A.blobId); ricaricaAudio(); } return; }
     const blob = new Blob(A.chunks, {type: A.mime});
     const dur = Math.max(0.5, ((A.fine || Date.now()) - A.start) / 1000);
-    const clip = {id: A.clipId, docId, blobId: A.blobId, t0: A.t0, da: 0, a: dur, durTot: dur, blobSize: blob.size, mime: A.mime, creato: A.creato};
+    const clip = {id: A.clipId, docId, blobId: A.blobId, sess: A.sess, t0: A.t0, da: 0, a: dur, durTot: dur, blobSize: blob.size, mime: A.mime, creato: A.creato};
     const u = urlRef.current[A.blobId]; if(u){ URL.revokeObjectURL(u); delete urlRef.current[A.blobId]; if(playerRef.current && playerRef.current._blob === A.blobId) playerRef.current._blob = null; }
     audioScrivi({id: A.blobId, blob}, [clip]).then(() => { if(fine) chiudendo.current.delete(A.blobId); return ricaricaAudio(); })
       .catch(() => setAMsg('Non sono riuscito a salvare l\'audio su questo dispositivo: forse lo spazio è pieno.'));
@@ -8181,7 +8187,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
     A.stream = stream; A.rec = rec; A.mime = rec.mimeType || AUDIO_MIME || 'audio/webm';
     rec.ondataavailable = e => { if(e.data && e.data.size) A.chunks.push(e.data); };
     rec.onstop = () => salvaAudio(A, true);
-    A.t0 = trascorso(); A.start = Date.now();
+    A.t0 = trascorso(); A.start = Date.now(); A.sess = sessOra();
     rec.start(5000);
     A.timer = setInterval(() => salvaAudio(A, false), 30000);   // salvo spesso: se la pagina si chiude non perdo tutto
   };
@@ -8202,16 +8208,16 @@ function LezionePanel({doc, onSalva, onInserisci}){
   /* importare un audio registrato altrove (memo vocali, file scaricato…) */
   const importaAudio = async files => {
     const lista = [...(files || [])]; if(!lista.length) return;
-    let fine = clipsRef.current.reduce((m, c) => Math.max(m, c.t0 + c.durTot), 0), fatti = 0;
+    let fatti = 0;
     for(const f of lista){
       setAMsg('Importo «' + f.name + '»…');
       const dur = await durataAudio(f);
       if(!dur){ setAMsg('Non riesco a leggere «' + f.name + '»: prova con un file mp3, m4a o wav.'); continue; }
       const blobId = uid();
       try{
-        await audioScrivi({id: blobId, blob: f}, [{id: uid(), docId, blobId, t0: fine, da: 0, a: dur, durTot: dur, blobSize: f.size,
+        await audioScrivi({id: blobId, blob: f}, [{id: uid(), docId, blobId, sess: uid(), t0: 0, da: 0, a: dur, durTot: dur, blobSize: f.size,
           mime: f.type || 'audio/mpeg', creato: nowISO(), nome: f.name}]);
-        fine += dur; fatti++;
+        fatti++;
       }catch(e){ setAMsg('Non sono riuscito a salvare «' + f.name + '» su questo dispositivo: forse lo spazio è pieno.'); }
     }
     await ricaricaAudio();
@@ -8237,7 +8243,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
         if(p.currentTime >= c.a - 0.05){
           p.pause();
           const nx = cs[cs.indexOf(c) + 1];
-          if(nx && !(audRef.current && audRef.current.blobId === nx.blobId)) suona(nx, nx.da);
+          if(nx && (nx.sess || 'base') === (c.sess || 'base') && !(audRef.current && audRef.current.blobId === nx.blobId)) suona(nx, nx.da);
           else { playRef.current = {id: c.id, on: false}; setPlay({id: c.id, pos: c.a, on: false}); }
           return;
         }
@@ -8267,7 +8273,22 @@ function LezionePanel({doc, onSalva, onInserisci}){
     else { pausaAudio(); setPlay({id: clip.id, pos, on: false}); playRef.current = {id: clip.id, on: false}; }
   };
   const posDi = c => play.id === c.id ? Math.min(c.a, Math.max(c.da, play.pos)) : c.da;
-  const clipDi = t => clips.find(c => t >= c.t0 + c.da - 1 && t <= c.t0 + c.a + 1);
+  const clipDi = g => clips.find(c => (c.sess || 'base') === (g.s || 'base') && g.t >= c.t0 + c.da - 1 && g.t <= c.t0 + c.a + 1);
+  /* numerazione delle registrazioni (ognuna riparte da 0:00) */
+  const sessioni = [...new Set(L.current.segs.map(g => g.s || 'base').concat(clips.map(c => c.sess || 'base'), (ascolto || L.current.elapsed) ? [sessOra()] : []))]
+    .sort((a, b) => sessChiave(a) < sessChiave(b) ? -1 : sessChiave(a) > sessChiave(b) ? 1 : 0);
+  const numSess = x => sessioni.indexOf(x || 'base') + 1;
+  const piuSess = sessioni.length > 1;
+  const nomeParte = c => {
+    const stesse = clips.filter(x => (x.sess || 'base') === (c.sess || 'base')), k = stesse.indexOf(c) + 1;
+    return piuSess ? 'Registrazione ' + numSess(c.sess) + (stesse.length > 1 ? ' · parte ' + k : '') : 'Parte ' + k;
+  };
+  const nuovaRegistrazione = () => {
+    if(ascolto) return;
+    const vuota = !L.current.elapsed && !L.current.segs.some(g => (g.s || 'base') === sessOra()) && !clips.some(c => (c.sess || 'base') === sessOra());
+    if(!vuota){ L.current.sessione = uid(); L.current.elapsed = 0; salvaOra(); }
+    parti();
+  };
   const applicaTaglio = () => {
     const T = taglio, c = clips.find(x => x.id === T.id); if(!c) return;
     if(play.id === c.id) pausaAudio();
@@ -8281,7 +8302,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
     salvaClips([{...c, a: pos}, {...c, id: uid(), da: pos}]);
   };
   const eliminaParte = (c, k) => {
-    if(!confirm('Eliminare la parte ' + (k + 1) + ' della registrazione? Non si può annullare.')) return;
+    if(!confirm('Eliminare «' + nomeParte(c) + '»? Non si può annullare.')) return;
     if(play.id === c.id) pausaAudio();
     togliClips([c]);
   };
@@ -8291,7 +8312,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
     togliClips(clips);
   };
   const scaricaParte = async (c, k) => {
-    const nome = (doc.titolo || 'Lezione').replace(/[\\/:*?"<>|]+/g, ' ').trim() + ' - parte ' + (k + 1);
+    const nome = (doc.titolo || 'Lezione').replace(/[\\/:*?"<>|]+/g, ' ').trim() + ' - ' + nomeParte(c).replace(/ · /g, ' ').toLowerCase();
     try{
       const b = await prendiBlob(c.blobId); if(!b) return;
       if(c.da < 0.5 && c.a > c.durTot - 0.5){
@@ -8495,7 +8516,9 @@ function LezionePanel({doc, onSalva, onInserisci}){
               <button className="link-btn lez-azzera" title="Riporta il cronometro a zero (non c'è niente di registrato da perdere)" onClick={azzera}>↺ Azzera</button>}</div>
           <div className="lez-sub">{ascolto ? (audioOn ? (recRef.current ? 'In ascolto · ● registrazione' : '● Registrazione in corso') : 'In ascolto…')
             : !SR_CLASSE ? (registra && AUDIO_OK ? 'Questo browser non trascrive: posso solo registrare l\'audio.' : 'Questo browser non trascrive: usa Chrome o Edge sul computer, oppure incolla il testo.')
-            : segs.length || clips.length ? 'In pausa: premi per riprendere' : 'Premi e fai partire la lezione'}</div>
+            : segs.length || clips.length ? 'In pausa: il microfono riprende questa registrazione' : 'Premi e fai partire la lezione'}</div>
+          {!ascolto && (segs.length > 0 || clips.length > 0 || L.current.elapsed > 0) &&
+            <button className="btn sm" style={{marginTop:6}} onClick={nuovaRegistrazione} title="Comincia un'altra registrazione, con il cronometro da 0:00">＋ Nuova registrazione</button>}
         </div>
         <span className="spacer"></span>
         {AUDIO_OK && <label className="lez-auto" title={HAS_FB ? "Salva anche l'audio, poi lo carica su Firebase" : "Salva anche l'audio su questo dispositivo"}>
@@ -8522,11 +8545,12 @@ function LezionePanel({doc, onSalva, onInserisci}){
             ? 'La trascrizione compare qui mentre ascolti. Su iPhone il microfono non sente l\'audio che esce dal telefono stesso: fai partire la lezione su un altro dispositivo (computer o casse) e tieni l\'iPhone vicino.'
             : 'La trascrizione compare qui mentre ascolti. Tieni Learnn e il Quaderno in due finestre affiancate, entrambe visibili, con l\'audio che esce dalle casse.'}</div>
         )}
-        {segs.map((g, i) => (
-          <div key={i} className={'lez-seg' + (g.mine ? ' mia' : '') + (g.star ? ' star' : '') + (selez && selez.has(i) ? ' selez' : '')}
+        {segs.map((g, i) => (<React.Fragment key={i}>
+          {piuSess && (i === 0 || (segs[i - 1].s || 'base') !== (g.s || 'base')) && <div className="lez-sep">Registrazione {numSess(g.s)}</div>}
+          <div className={'lez-seg' + (g.mine ? ' mia' : '') + (g.star ? ' star' : '') + (selez && selez.has(i) ? ' selez' : '')}
             onClick={selez ? () => tocca(i) : undefined}>
-            {!selez && clipDi(g.t) ? (
-              <button className="tb" title="Ascolta da qui" onClick={e => { e.stopPropagation(); const c = clipDi(g.t); suona(c, g.t - c.t0 - 6); }}>▶ {fmtTempo(g.t)}</button>
+            {!selez && clipDi(g) ? (
+              <button className="tb" title="Ascolta da qui" onClick={e => { e.stopPropagation(); const c = clipDi(g); suona(c, g.t - c.t0 - 6); }}>▶ {fmtTempo(g.t)}</button>
             ) : <span className="t">{fmtTempo(g.t)}</span>}
             {modifica === i ? (
               <textarea className="lez-mod" autoFocus value={bozza} onChange={e => setBozza(e.target.value)} onBlur={salvaModifica}
@@ -8543,7 +8567,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
               </span>
             )}
           </div>
-        ))}
+        </React.Fragment>))}
         {parziale && <div className="lez-parz">{parziale}</div>}
       </div>
       {segs.length > 0 && (
@@ -8593,7 +8617,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
           {audioOn && audRef.current && (
             <div className="lez-live">
               <span className="rec">● In registrazione</span>
-              <span className="t">parte {clips.filter(c => !(audRef.current && c.blobId === audRef.current.blobId)).length + 1} · {fmtTempo(audRef.current.start ? (Date.now() - audRef.current.start) / 1000 : 0)}</span>
+              <span className="t">{piuSess ? 'registrazione ' + numSess(audRef.current.sess) + ' · ' : ''}parte {clips.filter(c => !(audRef.current && c.blobId === audRef.current.blobId) && (c.sess || 'base') === (audRef.current.sess || 'base')).length + 1} · {fmtTempo(audRef.current.start ? (Date.now() - audRef.current.start) / 1000 : 0)}</span>
               <span className="spacer"></span>
               <button className="btn sm" onClick={() => nuovaParte(false)} title="Chiude la parte registrata finora (poi puoi tagliarla, scaricarla o eliminarla) e continua a registrare">⏎ Chiudi parte</button>
               <button className="btn sm ghost danger" onClick={() => nuovaParte(true)} title="Butta via quello registrato in questa parte e ricomincia da adesso">✕ Scarta</button>
@@ -8607,8 +8631,8 @@ function LezionePanel({doc, onSalva, onInserisci}){
                 <div className="lez-parte-r">
                   <button className="lez-play" onClick={() => sel && play.on ? pausaAudio() : suona(c, pos >= c.a - 0.3 ? c.da : pos)}
                     aria-label={sel && play.on ? 'Pausa' : 'Ascolta'}>{sel && play.on ? '❚❚' : '▶'}</button>
-                  <div className="lez-parte-n"><b>Parte {k + 1}</b>{c.nome && <span title={c.nome}>· {c.nome.length > 28 ? c.nome.slice(0, 26) + '…' : c.nome}</span>}
-                    <span>{fmtTempo(c.t0 + c.da)}–{fmtTempo(c.t0 + c.a)} della lezione</span>
+                  <div className="lez-parte-n"><b>{nomeParte(c)}</b>{c.nome && <span title={c.nome}>· {c.nome.length > 28 ? c.nome.slice(0, 26) + '…' : c.nome}</span>}
+                    <span>{fmtTempo(c.t0 + c.da)}–{fmtTempo(c.t0 + c.a)}</span>
                     {live && <span className="rec">● in registrazione</span>}
                     {!live && remoti !== null && !c.caricato && <span title="Ancora solo su questo dispositivo">⇡ da caricare</span>}</div>
                   <span className="lez-parte-t">{fmtTempo(pos - c.da)} / {fmtTempo(c.a - c.da)}</span>
