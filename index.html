@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "15 dic 2026 · lezioni: registrazione audio";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "15 dic 2026 · lezioni: registrazione su iPhone";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -7976,7 +7976,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
       parzRef.current = p; setParziale(p);
     };
     rec.onerror = e => {
-      if(e.error === 'not-allowed' || e.error === 'service-not-allowed') ferma(LEZ_IOS
+      if(e.error === 'not-allowed' || e.error === 'service-not-allowed') arrendiSR(LEZ_IOS
         ? 'Il telefono non ha dato il permesso per microfono o riconoscimento vocale: consentilo in Impostazioni › Safari (o dal tasto «aA» nella barra) e riprova. Se hai aperto il Quaderno dall\'icona nella Home, prova da Safari.'
         : 'Il browser non ha dato il permesso per il microfono: consentilo dal lucchetto accanto all\'indirizzo e riprova.');
       else if(e.error === 'audio-capture') arrendiSR(audRef.current ? 'La trascrizione non riesce a usare il microfono insieme alla registrazione.' : 'Nessun microfono trovato su questo dispositivo.');
@@ -8008,6 +8008,9 @@ function LezionePanel({doc, onSalva, onInserisci}){
     setMsg(''); want.current = true; tStart.current = Date.now(); riavvii.current = []; vuoti.current = 0; parzRef.current = '';
     if(!ultimoAuto.current) ultimoAuto.current = Date.now();
     setAscolto(true);
+    /* su iPhone prima prendo il microfono per la registrazione, poi parte la trascrizione:
+       se partono insieme il telefono nega il microfono alla registrazione */
+    if(conAudio && LEZ_IOS){ avviaAudio().then(() => { if(want.current && SR_CLASSE && !recRef.current) avviaRic(); }); return; }
     if(SR_CLASSE) avviaRic();
     if(conAudio) avviaAudio();
   };
@@ -8052,9 +8055,12 @@ function LezionePanel({doc, onSalva, onInserisci}){
     }catch(e){
       if(audRef.current === A) audRef.current = null;
       setAudioOn(false);
-      const perche = e && e.name === 'NotAllowedError' ? 'permesso del microfono negato' : 'microfono non disponibile';
-      if(recRef.current) setMsg('Non riesco a registrare l\'audio (' + perche + '): continuo solo con la trascrizione.');
-      else ferma('Non riesco a registrare l\'audio (' + perche + ').');
+      const negato = e && e.name === 'NotAllowedError';
+      const testo = 'Non riesco a registrare l\'audio (' + (negato ? 'permesso del microfono negato' : 'microfono non disponibile') + ').' +
+        (negato ? (LEZ_IOS ? ' Su iPhone: Impostazioni › App › Safari › Microfono → «Chiedi» o «Consenti»; se il Quaderno è aperto dall\'icona nella Home, chiudilo del tutto, riaprilo e alla richiesta del microfono premi «Consenti».'
+                           : ' Consenti il microfono dal lucchetto accanto all\'indirizzo e riprova.') : '');
+      if(SR_CLASSE && want.current) setMsg(testo + ' Intanto continuo con la sola trascrizione.');
+      else ferma(testo);
     }
   };
   const fermaAudio = () => {
@@ -8418,10 +8424,13 @@ function LezionePanel({doc, onSalva, onInserisci}){
         </div>
       </details>
 
-      {AUDIO_OK && (clips.length > 0 || audioOn) && (
+      {AUDIO_OK && (
         <div className="lez-audio">
           <div className="sec-h"><h3>Registrazione</h3><div className="rule"></div></div>
           {aMsg && <div className="lez-amsg">{aMsg}</div>}
+          {!clips.length && !audioOn && <div className="lez-amsg">{registra
+            ? 'Ancora nessuna registrazione: premi il microfono e l\'audio comparirà qui, diviso in parti (una per ogni avvio e pausa).'
+            : 'Spunta «Registra audio» qui sopra e premi il microfono: l\'audio comparirà qui.'}</div>}
           {audioOn && !clips.some(c => audRef.current && c.blobId === audRef.current.blobId) && <div className="lez-amsg">● Sto registrando: la parte compare qui entro mezzo minuto.</div>}
           {clips.map((c, k) => {
             const live = !!(audRef.current && audRef.current.blobId === c.blobId);
