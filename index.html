@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "14 dic 2026 · lezioni con trascrizione (gratis)";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "14 dic 2026 · lezioni: lingue e iPhone";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -7676,6 +7676,8 @@ function Login(){
    Appunti: Claude, con la chiave API salvata SOLO su questo dispositivo (mai su Firebase).
    Senza chiave: "Copia per Claude" copia richiesta + trascrizione da incollare in una chat con Claude. */
 const SR_CLASSE = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const LEZ_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const LEZ_LINGUE = [['it-IT','Italiano'],['en-US','English (US)'],['en-GB','English (UK)'],['de-DE','Deutsch'],['fr-FR','Français'],['es-ES','Español'],['pt-PT','Português']];
 const LEZ_VUOTA = () => ({segs:[], elapsed:0, notedUpTo:0, notes:null});
 const CLAUDE_KEY = 'quaderno:claudeKey';
 const CLAUDE_MODEL = 'quaderno:claudeModel';
@@ -7692,7 +7694,7 @@ const lezRiga = g => '[' + fmtTempo(g.t) + '] ' + (g.mine ? '[MIA NOTA] ' : '') 
 const LEZ_FORMA = '{"sintesi":"","concetti":[{"titolo":"","punti":[""]}],"definizioni":[{"termine":"","def":""}],"esempi":[""],"azioni":[""],"domande":[{"d":"","r":""}]}';
 
 function lezIntro(ctx){
-  return 'Sei un assistente che prende appunti di studio in italiano da una lezione di un corso online (es. piattaforma Learnn).\n' +
+  return 'Sei un assistente che prende appunti di studio in italiano da una lezione di un corso online (es. piattaforma Learnn). Se la lezione è in un\'altra lingua, scrivi comunque gli appunti in italiano (lascia i termini tecnici in originale).\n' +
     'Lezione: ' + (ctx.titolo || 'non indicata') + (ctx.obiettivo ? '. In sintesi: ' + ctx.obiettivo : '') + '.\n' +
     'La trascrizione è automatica (un microfono che ascolta l\'audio): può avere parole sbagliate, frasi spezzate e ripetizioni. ' +
     'Correggi dal contesto, ma non inventare nulla che non sia stato detto.\n' +
@@ -7814,11 +7816,13 @@ function LezionePanel({doc, onSalva, onInserisci}){
   const [impost, setImpost] = useState(false);
   const [bozzaChiave, setBozzaChiave] = useState('');
   const [bozzaModello, setBozzaModello] = useState('');
+  const [lingua, setLingua] = useState(() => leggiLS('quaderno:lezLingua', 'it-IT'));
 
   const want = useRef(false), tStart = useRef(0), recRef = useRef(null), salvaT = useRef(null);
   const ultimoAuto = useRef(0), riavvii = useRef([]), boxRef = useRef(null), scendi = useRef(false), busyRef = useRef(false);
+  const vuoti = useRef(0), parzRef = useRef('');
   const rif = useRef({}); // valori sempre aggiornati, per i timer e il riconoscimento vocale
-  rif.current = {onSalva, onInserisci, auto, chiave, modello, ctx: {titolo: doc.titolo, obiettivo: doc.obiettivo}};
+  rif.current = {onSalva, onInserisci, auto, chiave, modello, lingua, ctx: {titolo: doc.titolo, obiettivo: doc.obiettivo}};
 
   const trascorso = () => L.current.elapsed + (tStart.current ? (Date.now() - tStart.current) / 1000 : 0);
   const foto = () => JSON.parse(JSON.stringify({segs: L.current.segs, elapsed: Math.round(trascorso()),
@@ -7837,37 +7841,52 @@ function LezionePanel({doc, onSalva, onInserisci}){
     ridisegna(); sporco();
   };
 
-  /* ── riconoscimento vocale: Chrome lo chiude dopo un po' di silenzio, quindi lo riavvio finché si ascolta ── */
+  /* ── riconoscimento vocale: il browser lo chiude dopo un po' di silenzio, quindi lo riavvio finché si ascolta.
+     Se una sessione finisce senza aver sentito nulla aspetto sempre di più prima di riavviare:
+     riavviare il microfono di continuo (soprattutto su iPhone) blocca la pagina e i tasti. ── */
   const avviaRic = () => {
     const rec = new SR_CLASSE();
-    rec.lang = 'it-IT'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+    rec.lang = rif.current.lingua || 'it-IT'; rec.continuous = !LEZ_IOS; rec.interimResults = true; rec.maxAlternatives = 1;
     rec.onresult = e => {
+      rec._ok = true; vuoti.current = 0;
       let p = '';
       for(let i = e.resultIndex; i < e.results.length; i++){
         const x = e.results[i];
         if(x.isFinal) aggiungi(x[0].transcript); else p += x[0].transcript;
       }
       if(p) scendi.current = inFondo();
-      setParziale(p);
+      parzRef.current = p; setParziale(p);
     };
     rec.onerror = e => {
-      if(e.error === 'not-allowed' || e.error === 'service-not-allowed') ferma('Il browser non ha dato il permesso per il microfono: consentilo dal lucchetto accanto all\'indirizzo e riprova.');
+      if(e.error === 'not-allowed' || e.error === 'service-not-allowed') ferma(LEZ_IOS
+        ? 'Il telefono non ha dato il permesso per microfono o riconoscimento vocale: consentilo in Impostazioni › Safari (o dal tasto «aA» nella barra) e riprova. Se hai aperto il Quaderno dall\'icona nella Home, prova da Safari.'
+        : 'Il browser non ha dato il permesso per il microfono: consentilo dal lucchetto accanto all\'indirizzo e riprova.');
       else if(e.error === 'audio-capture') ferma('Nessun microfono trovato su questo dispositivo.');
+      else if(e.error === 'language-not-supported') ferma('Questa lingua non è disponibile per il riconoscimento vocale su questo dispositivo.');
       else if(e.error === 'network') setMsg('Il riconoscimento vocale del browser ha bisogno di internet: riprovo appena torna la rete.');
     };
     rec.onend = () => {
       if(recRef.current !== rec || !want.current) return;
+      if(parzRef.current){ aggiungi(parzRef.current); parzRef.current = ''; setParziale(''); }
+      if(!rec._ok) vuoti.current++;
+      if(vuoti.current >= 10){
+        ferma(LEZ_IOS
+          ? 'Non sento parlare da un po\', quindi ho messo in pausa. Su iPhone il microfono non sente l\'audio che esce dal telefono stesso: fai partire la lezione da un altro dispositivo (computer o casse) e tieni l\'iPhone vicino.'
+          : 'Non sento parlare da un po\', quindi ho messo in pausa: controlla che l\'audio della lezione esca dalle casse e premi di nuovo il microfono.');
+        return;
+      }
       const ora = Date.now();
       riavvii.current = riavvii.current.filter(x => ora - x < 15000); riavvii.current.push(ora);
-      if(riavvii.current.length > 6){ ferma('Il riconoscimento vocale si interrompe di continuo: premi di nuovo il microfono per riprovare.'); return; }
-      setTimeout(() => { if(want.current && recRef.current === rec) avviaRic(); }, 250);
+      if(riavvii.current.length > 8){ ferma('Il riconoscimento vocale si interrompe di continuo: premi di nuovo il microfono per riprovare.'); return; }
+      const attesa = rec._ok ? (LEZ_IOS ? 400 : 250) : Math.min(8000, 1000 * Math.pow(2, Math.min(vuoti.current - 1, 3)));
+      setTimeout(() => { if(want.current && recRef.current === rec) avviaRic(); }, attesa);
     };
     recRef.current = rec;
     try{ rec.start(); }catch(e){}
   };
   const parti = () => {
     if(!SR_CLASSE || want.current) return;
-    setMsg(''); want.current = true; tStart.current = Date.now(); riavvii.current = [];
+    setMsg(''); want.current = true; tStart.current = Date.now(); riavvii.current = []; vuoti.current = 0; parzRef.current = '';
     if(!ultimoAuto.current) ultimoAuto.current = Date.now();
     setAscolto(true); avviaRic();
   };
@@ -7875,8 +7894,9 @@ function LezionePanel({doc, onSalva, onInserisci}){
     const eraAttivo = want.current;
     want.current = false;
     if(tStart.current){ L.current.elapsed = trascorso(); tStart.current = 0; }
+    if(parzRef.current){ aggiungi(parzRef.current); parzRef.current = ''; }   // la frase a metà non va persa
     const rec = recRef.current; recRef.current = null;
-    try{ rec && rec.stop(); }catch(e){}
+    if(rec){ rec.onresult = rec.onend = rec.onerror = null; setTimeout(() => { try{ rec.abort(); }catch(e){} }, 0); }
     setAscolto(false); setParziale('');
     if(testo) setMsg(testo);
     ridisegna(); salvaOra();
@@ -8007,6 +8027,12 @@ function LezionePanel({doc, onSalva, onInserisci}){
             : ascolto ? 'In ascolto…' : segs.length ? 'In pausa: premi per riprendere' : 'Premi e fai partire la lezione'}</div>
         </div>
         <span className="spacer"></span>
+        <label className="lez-auto">Lingua
+          <select value={lingua} disabled={ascolto} title={ascolto ? 'Metti in pausa per cambiare lingua' : 'Lingua in cui parla la lezione'}
+            onChange={e => { setLingua(e.target.value); scriviLS('quaderno:lezLingua', e.target.value); }}>
+            {LEZ_LINGUE.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+          </select>
+        </label>
         {chiave && <label className="lez-auto">Appunti automatici
           <select value={auto} onChange={e => { setAuto(+e.target.value); scriviLS('quaderno:lezAuto', e.target.value); }}>
             <option value="0">solo a mano</option><option value="2">ogni 2 min</option><option value="3">ogni 3 min</option><option value="5">ogni 5 min</option>
@@ -8017,7 +8043,9 @@ function LezionePanel({doc, onSalva, onInserisci}){
 
       <div className="lez-tx" ref={boxRef}>
         {!segs.length && !parziale && (
-          <div className="lez-vuoto">La trascrizione compare qui mentre ascolti. Tieni Learnn e il Quaderno in due finestre affiancate, entrambe visibili, con l'audio che esce dalle casse.</div>
+          <div className="lez-vuoto">{LEZ_IOS
+            ? 'La trascrizione compare qui mentre ascolti. Su iPhone il microfono non sente l\'audio che esce dal telefono stesso: fai partire la lezione su un altro dispositivo (computer o casse) e tieni l\'iPhone vicino.'
+            : 'La trascrizione compare qui mentre ascolti. Tieni Learnn e il Quaderno in due finestre affiancate, entrambe visibili, con l\'audio che esce dalle casse.'}</div>
         )}
         {segs.map((g, i) => (
           <div key={i} className={'lez-seg' + (g.mine ? ' mia' : '') + (g.star ? ' star' : '')}>
