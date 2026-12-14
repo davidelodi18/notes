@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "15 dic 2026 · lezioni: registrazione su iPhone";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "15 dic 2026 · registrazione: parti in corso e import";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -851,6 +851,11 @@ body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .lez-taglio-r{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12.5px}
 .lez-taglio-r input{width:100%;accent-color:var(--accent)}
 @media(max-width:560px){.lez-taglio-r{grid-template-columns:1fr auto}.lez-taglio-r input{grid-column:1/-1;grid-row:2}}
+.lez-live{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid #e8cfcd;background:#fbf3f2;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px}
+.lez-live .rec{color:var(--red);font-weight:600}
+.lez-live .spacer{flex:1}
+.lez-live .t{color:var(--muted);font-variant-numeric:tabular-nums}
+.lez-imp{display:none}
 .lez-amsg{font-size:12.5px;color:var(--muted);margin:4px 0 8px}
 .lez-annulla{margin-top:6px;font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:center}
 .lez-parz{color:var(--muted);font-style:italic;padding:4px 6px 4px 58px}
@@ -7780,6 +7785,19 @@ const scaricaBlob = (blob, nome) => {
   el.href = u; el.download = nome; document.body.appendChild(el); el.click(); el.remove();
   setTimeout(() => URL.revokeObjectURL(u), 60000);
 };
+/* durata di un file audio (anche dei .webm che non la dichiarano) */
+const durataAudio = blob => new Promise(r => {
+  const a = new Audio(), u = URL.createObjectURL(blob); let fatto = false;
+  const fine = d => { if(fatto) return; fatto = true; URL.revokeObjectURL(u); r(d > 0 && isFinite(d) ? d : 0); };
+  a.preload = 'metadata';
+  a.onloadedmetadata = () => {
+    if(isFinite(a.duration) && a.duration > 0) fine(a.duration);
+    else { a.ontimeupdate = () => { if(isFinite(a.duration)){ a.ontimeupdate = null; fine(a.duration); } }; try{ a.currentTime = 1e7; }catch(e){ fine(0); } }
+  };
+  a.onerror = () => fine(0);
+  setTimeout(() => fine(a.duration), 15000);
+  a.src = u;
+});
 const fmtMB = b => (b / 1048576).toLocaleString('it-IT', {maximumFractionDigits: 1}) + ' MB';
 const LEZ_LINGUE = [['it-IT','Italiano'],['en-US','English (US)'],['en-GB','English (UK)'],['de-DE','Deutsch'],['fr-FR','Français'],['es-ES','Español'],['pt-PT','Português']];
 const LEZ_VUOTA = () => ({segs:[], elapsed:0, notedUpTo:0, notes:null});
@@ -8027,7 +8045,8 @@ function LezionePanel({doc, onSalva, onInserisci}){
   const ricaricaAudio = () => audioLeggi(docId).then(setClips).catch(() => {});
   useEffect(() => { if(AUDIO_OK) ricaricaAudio(); }, []);
   const salvaAudio = (A, fine) => {
-    if(fine){ clearInterval(A.timer); try{ A.stream && A.stream.getTracks().forEach(t => t.stop()); }catch(e){} }
+    if(fine){ clearInterval(A.timer); if(!A.tieniStream){ try{ A.stream && A.stream.getTracks().forEach(t => t.stop()); }catch(e){} } }
+    if(A.scarta){ if(fine) audioTogli([A.clipId], [A.blobId]).then(ricaricaAudio); return; }
     if(!A.chunks.length) return;
     const blob = new Blob(A.chunks, {type: A.mime});
     const dur = Math.max(0.5, ((A.fine || Date.now()) - A.start) / 1000);
@@ -8043,13 +8062,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
     try{
       const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: true}});
       if(audRef.current !== A){ stream.getTracks().forEach(t => t.stop()); return; }   // fermato mentre chiedeva il permesso
-      const rec = new MediaRecorder(stream, AUDIO_MIME ? {mimeType: AUDIO_MIME, audioBitsPerSecond: 32000} : {audioBitsPerSecond: 32000});
-      A.stream = stream; A.rec = rec; A.mime = rec.mimeType || AUDIO_MIME || 'audio/webm';
-      rec.ondataavailable = e => { if(e.data && e.data.size) A.chunks.push(e.data); };
-      rec.onstop = () => salvaAudio(A, true);
-      A.t0 = trascorso(); A.start = Date.now();
-      rec.start(5000);
-      A.timer = setInterval(() => salvaAudio(A, false), 30000);   // salvo spesso: se la pagina si chiude non perdo tutto
+      avviaRegistratore(A, stream);
       setAudioOn(true); setAMsg('');
       try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
     }catch(e){
@@ -8062,6 +8075,47 @@ function LezionePanel({doc, onSalva, onInserisci}){
       if(SR_CLASSE && want.current) setMsg(testo + ' Intanto continuo con la sola trascrizione.');
       else ferma(testo);
     }
+  };
+  const avviaRegistratore = (A, stream) => {
+    const rec = new MediaRecorder(stream, AUDIO_MIME ? {mimeType: AUDIO_MIME, audioBitsPerSecond: 32000} : {audioBitsPerSecond: 32000});
+    A.stream = stream; A.rec = rec; A.mime = rec.mimeType || AUDIO_MIME || 'audio/webm';
+    rec.ondataavailable = e => { if(e.data && e.data.size) A.chunks.push(e.data); };
+    rec.onstop = () => salvaAudio(A, true);
+    A.t0 = trascorso(); A.start = Date.now();
+    rec.start(5000);
+    A.timer = setInterval(() => salvaAudio(A, false), 30000);   // salvo spesso: se la pagina si chiude non perdo tutto
+  };
+  /* durante la registrazione: chiudo la parte in corso (diventa modificabile) e ne comincio subito un'altra,
+     oppure scarto quello registrato finora e riparto da adesso. Il microfono resta acceso. */
+  const nuovaParte = scarta => {
+    const A = audRef.current; if(!A || !A.rec || A.rec.state === 'inactive') return;
+    if(scarta && !confirm('Scartare quello che hai registrato in questa parte? La registrazione continua da adesso.')) return;
+    if(playRef.current.id === A.clipId) pausaAudio();
+    clearInterval(A.timer);
+    A.tieniStream = true; A.scarta = !!scarta; A.fine = Date.now();
+    const B = {chunks: [], blobId: uid(), clipId: uid(), creato: nowISO()};
+    audRef.current = B;
+    try{ A.rec.stop(); }catch(e){ salvaAudio(A, true); }
+    try{ avviaRegistratore(B, A.stream); }catch(e){ audRef.current = null; setAudioOn(false); setAMsg('Non riesco a ripartire con la registrazione: premi pausa e poi di nuovo il microfono.'); }
+    setAMsg(scarta ? 'Parte scartata: registro da adesso.' : 'Parte chiusa: ora puoi tagliarla, scaricarla o eliminarla. La registrazione continua.');
+  };
+  /* importare un audio registrato altrove (memo vocali, file scaricato…) */
+  const importaAudio = async files => {
+    const lista = [...(files || [])]; if(!lista.length) return;
+    let fine = clipsRef.current.reduce((m, c) => Math.max(m, c.t0 + c.durTot), 0), fatti = 0;
+    for(const f of lista){
+      setAMsg('Importo «' + f.name + '»…');
+      const dur = await durataAudio(f);
+      if(!dur){ setAMsg('Non riesco a leggere «' + f.name + '»: prova con un file mp3, m4a o wav.'); continue; }
+      const blobId = uid();
+      try{
+        await audioScrivi({id: blobId, blob: f}, [{id: uid(), docId, blobId, t0: fine, da: 0, a: dur, durTot: dur, blobSize: f.size,
+          mime: f.type || 'audio/mpeg', creato: nowISO(), nome: f.name}]);
+        fine += dur; fatti++;
+      }catch(e){ setAMsg('Non sono riuscito a salvare «' + f.name + '» su questo dispositivo: forse lo spazio è pieno.'); }
+    }
+    await ricaricaAudio();
+    if(fatti) setAMsg(fatti === 1 ? 'Audio importato.' : fatti + ' audio importati.');
   };
   const fermaAudio = () => {
     const A = audRef.current; if(!A) return;
@@ -8141,7 +8195,8 @@ function LezionePanel({doc, onSalva, onInserisci}){
     try{
       const b = await audioBlob(c.blobId); if(!b) throw new Error('manca');
       if(c.da < 0.5 && c.a > c.durTot - 0.5){
-        const ext = /mp4|m4a|aac/.test(c.mime) ? 'm4a' : /ogg/.test(c.mime) ? 'ogg' : 'webm';
+        const orig = c.nome && /\.([a-z0-9]{2,4})$/i.exec(c.nome);
+        const ext = orig ? orig[1] : /mp4|m4a|aac/.test(c.mime) ? 'm4a' : /ogg/.test(c.mime) ? 'ogg' : /mpeg|mp3/.test(c.mime) ? 'mp3' : /wav/.test(c.mime) ? 'wav' : 'webm';
         scaricaBlob(b, nome + '.' + ext); return;
       }
       setAMsg('Preparo il file della parte tagliata…');
@@ -8431,7 +8486,15 @@ function LezionePanel({doc, onSalva, onInserisci}){
           {!clips.length && !audioOn && <div className="lez-amsg">{registra
             ? 'Ancora nessuna registrazione: premi il microfono e l\'audio comparirà qui, diviso in parti (una per ogni avvio e pausa).'
             : 'Spunta «Registra audio» qui sopra e premi il microfono: l\'audio comparirà qui.'}</div>}
-          {audioOn && !clips.some(c => audRef.current && c.blobId === audRef.current.blobId) && <div className="lez-amsg">● Sto registrando: la parte compare qui entro mezzo minuto.</div>}
+          {audioOn && audRef.current && (
+            <div className="lez-live">
+              <span className="rec">● In registrazione</span>
+              <span className="t">parte {clips.filter(c => !(audRef.current && c.blobId === audRef.current.blobId)).length + 1} · {fmtTempo(audRef.current.start ? (Date.now() - audRef.current.start) / 1000 : 0)}</span>
+              <span className="spacer"></span>
+              <button className="btn sm" onClick={() => nuovaParte(false)} title="Chiude la parte registrata finora (poi puoi tagliarla, scaricarla o eliminarla) e continua a registrare">⏎ Chiudi parte</button>
+              <button className="btn sm ghost danger" onClick={() => nuovaParte(true)} title="Butta via quello registrato in questa parte e ricomincia da adesso">✕ Scarta</button>
+            </div>
+          )}
           {clips.map((c, k) => {
             const live = !!(audRef.current && audRef.current.blobId === c.blobId);
             const sel = play.id === c.id, pos = posDi(c), T = taglio && taglio.id === c.id ? taglio : null;
@@ -8440,7 +8503,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
                 <div className="lez-parte-r">
                   <button className="lez-play" onClick={() => sel && play.on ? pausaAudio() : suona(c, pos >= c.a - 0.3 ? c.da : pos)}
                     aria-label={sel && play.on ? 'Pausa' : 'Ascolta'}>{sel && play.on ? '❚❚' : '▶'}</button>
-                  <div className="lez-parte-n"><b>Parte {k + 1}</b>
+                  <div className="lez-parte-n"><b>Parte {k + 1}</b>{c.nome && <span title={c.nome}>· {c.nome.length > 28 ? c.nome.slice(0, 26) + '…' : c.nome}</span>}
                     <span>{fmtTempo(c.t0 + c.da)}–{fmtTempo(c.t0 + c.a)} della lezione</span>
                     {live && <span className="rec">● in registrazione</span>}</div>
                   <span className="lez-parte-t">{fmtTempo(pos - c.da)} / {fmtTempo(c.a - c.da)}</span>
@@ -8477,6 +8540,10 @@ function LezionePanel({doc, onSalva, onInserisci}){
               {!audioOn && <button className="btn sm ghost danger" onClick={eliminaTutto}>Elimina tutta la registrazione</button>}
             </div>
           )}
+          <div className="lez-strum">
+            <label className="btn sm ghost" title="Aggiungi un audio registrato altrove (memo vocali, mp3, m4a, wav…)">⤒ Importa un audio
+              <input type="file" className="lez-imp" accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg,.aac" multiple onChange={e => { importaAudio(e.target.files); e.target.value = ''; }}/></label>
+          </div>
         </div>
       )}
 
