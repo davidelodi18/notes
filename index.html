@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "15 dic 2026 · registrazione: parti in corso e import";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "15 dic 2026 · lezioni: azzera il cronometro";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -856,6 +856,7 @@ body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .lez-live .spacer{flex:1}
 .lez-live .t{color:var(--muted);font-variant-numeric:tabular-nums}
 .lez-imp{display:none}
+.lez-azzera{font-family:var(--sans,inherit);font-size:12.5px;margin-left:10px;vertical-align:middle;font-weight:400}
 .lez-amsg{font-size:12.5px;color:var(--muted);margin:4px 0 8px}
 .lez-annulla{margin-top:6px;font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:center}
 .lez-parz{color:var(--muted);font-style:italic;padding:4px 6px 4px 58px}
@@ -8339,6 +8340,8 @@ function LezionePanel({doc, onSalva, onInserisci}){
     const ok = await copiaTesto(L.current.segs.map(lezRiga).join('\n'));
     setStato(ok ? 'Trascrizione copiata.' : 'Copia non riuscita.');
   };
+  /* cronometro a zero quando non c'è niente di trascritto né registrato */
+  const azzera = () => { if(ascolto) return; L.current.elapsed = 0; L.current.notedUpTo = 0; setMsg(''); ridisegna(); salvaOra(); };
   const inserisci = () => {
     const v = L.current.notes; if(!v) return;
     if(L.current.inserito && !confirm('Gli appunti di Claude sono già stati messi nel documento. Li aggiungo di nuovo in fondo?')) return;
@@ -8388,7 +8391,9 @@ function LezionePanel({doc, onSalva, onInserisci}){
         <button className={'lez-btn' + (ascolto ? ' on' : '')} disabled={!SR_CLASSE && !(registra && AUDIO_OK)} onClick={() => ascolto ? ferma() : parti()}
           aria-label={ascolto ? 'Metti in pausa' : 'Avvia ascolto'} title={ascolto ? 'Metti in pausa' : 'Avvia ascolto'}>{ascolto ? IC_PAUSA : IC_MIC}</button>
         <div>
-          <div className="lez-tempo">{fmtTempo(trascorso())}</div>
+          <div className="lez-tempo">{fmtTempo(trascorso())}
+            {!ascolto && L.current.elapsed > 0 && !segs.length && !clips.length &&
+              <button className="link-btn lez-azzera" title="Riporta il cronometro a zero (non c'è niente di registrato da perdere)" onClick={azzera}>↺ Azzera</button>}</div>
           <div className="lez-sub">{ascolto ? (audioOn ? (recRef.current ? 'In ascolto · ● registrazione' : '● Registrazione in corso') : 'In ascolto…')
             : !SR_CLASSE ? (registra && AUDIO_OK ? 'Questo browser non trascrive: posso solo registrare l\'audio.' : 'Questo browser non trascrive: usa Chrome o Edge sul computer, oppure incolla il testo.')
             : segs.length || clips.length ? 'In pausa: premi per riprendere' : 'Premi e fai partire la lezione'}</div>
