@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "8 dic 2026 · nessun punto elenco";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "14 dic 2026 · lezioni con trascrizione (gratis)";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -798,6 +798,47 @@ body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
   .nav-item{padding:10px 9px}
   .brand{padding:14px 12px 8px}
 }
+/* ── lezione: ascolto di un corso, trascrizione e appunti di Claude ── */
+.lez-rec{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#f4f6f4;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.lez-rec .spacer{flex:1}
+.lez-btn{width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none}
+.lez-btn svg{width:22px;height:22px}
+.lez-btn.on{background:var(--red);animation:lezpulse 1.6s infinite}
+.lez-btn:disabled{opacity:.4;cursor:default}
+@keyframes lezpulse{0%{box-shadow:0 0 0 0 rgba(163,60,52,.4)}70%{box-shadow:0 0 0 14px rgba(163,60,52,0)}100%{box-shadow:0 0 0 0 rgba(163,60,52,0)}}
+.lez-tempo{font-family:var(--serif);font-size:28px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.lez-sub{font-size:12.5px;color:var(--muted);margin-top:3px}
+.lez-auto{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.lez-auto select{border:1px solid var(--line);border-radius:var(--radius);padding:3px 6px;background:var(--paper)}
+.lez-msg{margin-top:8px;font-size:13px;color:var(--red);background:#f7e9e8;border:1px solid #e8cfcd;border-radius:8px;padding:7px 10px}
+.lez-tx{margin-top:10px;border:1px solid var(--line);border-radius:10px;max-height:340px;min-height:110px;overflow:auto;padding:6px;background:var(--paper)}
+.lez-seg{display:grid;grid-template-columns:46px minmax(0,1fr) 28px;gap:6px;padding:5px 6px;border-radius:6px;align-items:start}
+.lez-seg .t{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}
+.lez-seg .s{border:0;background:none;color:#c3ccc6;font-size:15px;padding:0;line-height:1.2}
+.lez-seg .s:hover{color:var(--amber)}
+.lez-seg.star{background:var(--amber-soft)}
+.lez-seg.star .s{color:var(--amber)}
+.lez-seg.mia{background:var(--accent-soft)}
+.lez-seg.mia b{color:var(--accent);font-weight:600}
+.lez-parz{color:var(--muted);font-style:italic;padding:4px 6px 4px 58px}
+.lez-vuoto{color:var(--muted);padding:14px 10px;font-size:13.5px}
+.lez-riga{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.lez-nota{flex:1 1 200px;min-width:0;border:1px solid var(--line);border-radius:var(--radius);padding:6px 10px;min-height:32px}
+.lez-incolla{margin-top:8px;font-size:13px}
+.lez-incolla summary{cursor:pointer;color:var(--accent)}
+.lez-incolla textarea{width:100%;min-height:90px;margin:6px 0;border:1px solid var(--line);border-radius:var(--radius);padding:8px}
+.lez-azioni{display:flex;gap:8px;flex-wrap:wrap}
+.lez-stato{font-size:13px;color:var(--muted);margin-top:8px}
+.lez-stato.busy::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-left:8px;animation:lezblink 1s infinite}
+@keyframes lezblink{50%{opacity:.2}}
+.lez-note{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:0 16px 12px;background:#fbfcfb}
+.lez-note summary{cursor:pointer;padding:9px 0;color:var(--muted);font-size:12.5px}
+.lez-note h4{font-family:var(--serif);font-size:17px;margin:14px 0 4px}
+.lez-note h5{font-size:13.5px;margin:10px 0 2px;color:var(--accent)}
+.lez-note ul{margin:2px 0;padding-left:18px}
+.lez-note p{margin:4px 0}
+.lez-impost{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#fbfcfb;font-size:13px}
+.tag.lez{background:#e7eef8;border-color:#cddbee;color:#2b5d80}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -916,7 +957,7 @@ const TEMPLATES = {
 const emptyDoc = (sezioneId, tipo, tpl) => ({
   id: uid(), sezioneId, tipo,
   titolo:'',
-  data: tipo==='riunione' ? today() : '',
+  data: (tipo==='riunione' || tipo==='lezione') ? today() : '',
   ora:'', luogo:'', partecipanti:'', obiettivo:'',
   agenda: (tpl && TEMPLATES[tpl] ? TEMPLATES[tpl].agenda : []).map(t=>({id:uid(),titolo:t,note:''})),
   decisioni: [],
@@ -924,6 +965,7 @@ const emptyDoc = (sezioneId, tipo, tpl) => ({
   corpo:'',
   ...(tipo==='disegno' ? {disegno:{tratti:[], h:1414, sfondo:'bianco'}} : {}),
   ...(tipo==='excel' ? {excel:''} : {}),
+  ...(tipo==='lezione' ? {lezione:{segs:[], elapsed:0, notedUpTo:0, notes:null}} : {}),
   stato: tipo==='riunione' ? 'da preparare' : '',
   creato: nowISO(), aggiornato: nowISO()
 });
@@ -1578,7 +1620,7 @@ function normalizzaNumero(txt){
 }
 /* ═══ collegamenti tra documenti ═══
    <a data-doc="id" class="link-doc"> dentro il testo: il titolo si aggiorna da solo quando apri il documento */
-const ICONA_TIPO = {excel:'📊', riunione:'👥', disegno:'✏️', nota:'📄'};
+const ICONA_TIPO = {excel:'📊', riunione:'👥', disegno:'✏️', nota:'📄', lezione:'🎧'};
 const htmlLinkDoc = (d, testo) => {
   const e = x => String(x || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const proprio = testo && testo.trim() ? ' data-testo="1"' : '';
@@ -6202,7 +6244,7 @@ function NewDocModal({onCreate, onClose}){
         <div className="f">
           <label>Titolo</label>
           <input autoFocus value={titolo} onChange={e=>setTitolo(e.target.value)}
-            placeholder={tipo==='riunione'?'Es. Riunione chiusura agosto':tipo==='disegno'?'Es. Schema flusso scadenziario':tipo==='excel'?'Es. Simulazione margini':'Es. Appunti analisi margini'}
+            placeholder={tipo==='riunione'?'Es. Riunione chiusura agosto':tipo==='disegno'?'Es. Schema flusso scadenziario':tipo==='excel'?'Es. Simulazione margini':tipo==='lezione'?'Es. Learnn — Controllo di gestione, lezione 3':'Es. Appunti analisi margini'}
             onKeyDown={e=>{if(e.key==='Enter') onCreate(tipo,tipo==='riunione'?tpl:null,titolo.trim());}}/>
         </div>
         <div className="f">
@@ -6212,6 +6254,7 @@ function NewDocModal({onCreate, onClose}){
             <option value="nota">Appunto — testo libero</option>
             <option value="disegno">Disegno — schizzi a mano libera (mouse, dito, penna)</option>
             <option value="excel">Excel — foglio di calcolo a tutta pagina</option>
+            <option value="lezione">Lezione — ascolta un corso, lo trascrive e ne fa gli appunti</option>
           </select>
         </div>
         {tipo==='riunione' && (
@@ -7628,6 +7671,412 @@ function Login(){
   );
 }
 
+/* ═══════════ LEZIONE: ascolta un corso (Learnn…), lo trascrive e ne ricava gli appunti ═══════════
+   Trascrizione: riconoscimento vocale del browser (Chrome, Edge, Safari), dal microfono, in italiano.
+   Appunti: Claude, con la chiave API salvata SOLO su questo dispositivo (mai su Firebase).
+   Senza chiave: "Copia per Claude" copia richiesta + trascrizione da incollare in una chat con Claude. */
+const SR_CLASSE = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const LEZ_VUOTA = () => ({segs:[], elapsed:0, notedUpTo:0, notes:null});
+const CLAUDE_KEY = 'quaderno:claudeKey';
+const CLAUDE_MODEL = 'quaderno:claudeModel';
+const CLAUDE_MODEL_DEF = 'claude-sonnet-5-5';
+const leggiLS = (k, def) => { try{ const v = localStorage.getItem(k); return v === null ? def : v; }catch(e){ return def; } };
+const scriviLS = (k, v) => { try{ if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){} };
+const fmtTempo = s => {
+  s = Math.max(0, Math.round(s || 0));
+  const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = String(s%60).padStart(2,'0');
+  return h ? h + ':' + String(m).padStart(2,'0') + ':' + x : m + ':' + x;
+};
+const lezParole = a => a.reduce((n, g) => n + String(g.text||'').trim().split(/\s+/).filter(Boolean).length, 0);
+const lezRiga = g => '[' + fmtTempo(g.t) + '] ' + (g.mine ? '[MIA NOTA] ' : '') + (g.star ? '[IMPORTANTE] ' : '') + g.text;
+const LEZ_FORMA = '{"sintesi":"","concetti":[{"titolo":"","punti":[""]}],"definizioni":[{"termine":"","def":""}],"esempi":[""],"azioni":[""],"domande":[{"d":"","r":""}]}';
+
+function lezIntro(ctx){
+  return 'Sei un assistente che prende appunti di studio in italiano da una lezione di un corso online (es. piattaforma Learnn).\n' +
+    'Lezione: ' + (ctx.titolo || 'non indicata') + (ctx.obiettivo ? '. In sintesi: ' + ctx.obiettivo : '') + '.\n' +
+    'La trascrizione è automatica (un microfono che ascolta l\'audio): può avere parole sbagliate, frasi spezzate e ripetizioni. ' +
+    'Correggi dal contesto, ma non inventare nulla che non sia stato detto.\n' +
+    'Le righe [MIA NOTA] sono note scritte dallo studente: integrale. Le righe [IMPORTANTE] sono punti segnati dallo studente: devono comparire chiaramente.\n\n';
+}
+function lezPrompt(ctx, segs, notes, finale){
+  const T = segs.map(lezRiga).join('\n');
+  const regole = '\n\nStile: conciso, frasi brevi, termini tecnici esatti; conserva numeri, formule, nomi di strumenti ed esempi concreti.\n' +
+    'Rispondi SOLO con un oggetto JSON valido, senza testo prima o dopo e senza ```, con questa forma:\n' + LEZ_FORMA +
+    '\n- sintesi: 2-4 frasi su cosa tratta la lezione\n- concetti: gli argomenti principali nell\'ordine in cui sono spiegati, ciascuno con 2-6 punti\n' +
+    '- definizioni: i termini tecnici con una spiegazione chiara\n- esempi: casi ed esempi concreti citati\n' +
+    '- azioni: consigli pratici o cose da applicare\n- domande: 3-6 domande di ripasso con risposta breve\nUsa liste vuote dove non c\'è nulla.';
+  if(finale) return lezIntro(ctx) + 'Scrivi da zero appunti completi e ben organizzati a partire da TUTTA la trascrizione della lezione.\n\nTRASCRIZIONE COMPLETA:\n' + T + regole;
+  return lezIntro(ctx) + 'APPUNTI ATTUALI (JSON):\n' + JSON.stringify(notes || {}) + '\n\nNUOVA PARTE DELLA TRASCRIZIONE:\n' + T +
+    '\n\nAggiorna gli appunti integrando la nuova parte: aggiungi i nuovi concetti, unisci quelli simili, mantieni tutto quello che c\'era già.' + regole;
+}
+/* versione da incollare a mano in una chat con Claude: chiede appunti in testo, non in JSON */
+function lezPromptManuale(ctx, segs){
+  return lezIntro(ctx) + 'Scrivi appunti di studio completi e ben organizzati con queste parti: Sintesi (2-4 frasi), Concetti chiave (per argomento, con punti), ' +
+    'Definizioni, Esempi, Da applicare, Domande di ripasso con risposta. Stile conciso, termini tecnici esatti.\n\nTRASCRIZIONE:\n' + segs.map(lezRiga).join('\n');
+}
+function lezJson(t){
+  t = String(t || '');
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if(a < 0 || b < a) throw Object.assign(new Error('json'), {tipo:'json'});
+  return JSON.parse(t.slice(a, b + 1));
+}
+/* Firebase trasforma le liste in oggetti e toglie quelle vuote: qui rimetto tutto in forma */
+function lezNorm(v){
+  v = v && typeof v === 'object' ? v : {};
+  const A = x => Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []);
+  const S = x => typeof x === 'string' ? x : (x == null ? '' : String(x));
+  return {
+    sintesi: S(v.sintesi),
+    concetti: A(v.concetti).map(c => ({titolo: S(c && c.titolo), punti: A(c && c.punti).map(S).filter(Boolean)})).filter(c => c.titolo || c.punti.length),
+    definizioni: A(v.definizioni).map(x => ({termine: S(x && x.termine), def: S(x && x.def)})).filter(x => x.termine),
+    esempi: A(v.esempi).map(S).filter(Boolean),
+    azioni: A(v.azioni).map(S).filter(Boolean),
+    domande: A(v.domande).map(x => ({d: S(x && x.d), r: S(x && x.r)})).filter(x => x.d)
+  };
+}
+/* appunti → HTML per l'editor del documento */
+function lezHtml(v){
+  const e = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const ul = a => '<ul>' + a.map(x => '<li>' + e(x) + '</li>').join('') + '</ul>';
+  let h = '';
+  if(v.sintesi) h += '<h2>Sintesi</h2><p>' + e(v.sintesi) + '</p>';
+  if(v.concetti.length){ h += '<h2>Concetti chiave</h2>'; v.concetti.forEach(c => { if(c.titolo) h += '<h3>' + e(c.titolo) + '</h3>'; if(c.punti.length) h += ul(c.punti); }); }
+  if(v.definizioni.length) h += '<h2>Definizioni</h2><ul>' + v.definizioni.map(x => '<li><b>' + e(x.termine) + '</b>: ' + e(x.def) + '</li>').join('') + '</ul>';
+  if(v.esempi.length) h += '<h2>Esempi</h2>' + ul(v.esempi);
+  if(v.azioni.length) h += '<h2>Da applicare</h2>' + ul(v.azioni);
+  if(v.domande.length) h += '<h2>Domande di ripasso</h2>' + v.domande.map(q => '<p><b>' + e(q.d) + '</b><br>' + e(q.r) + '</p>').join('');
+  return h + '<p><br></p>';
+}
+async function chiediClaude(chiave, modello, prompt, finale){
+  let r;
+  try{
+    r = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{
+        'content-type':'application/json',
+        'x-api-key': chiave,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body: JSON.stringify({model: modello || CLAUDE_MODEL_DEF, max_tokens: finale ? 12000 : 8000, messages:[{role:'user', content: prompt}]})
+    });
+  }catch(e){ throw Object.assign(new Error('rete'), {tipo:'rete'}); }
+  if(!r.ok){
+    let m = ''; try{ const j = await r.json(); m = (j.error && j.error.message) || ''; }catch(e){}
+    throw Object.assign(new Error(m || ('HTTP ' + r.status)), {status: r.status});
+  }
+  const j = await r.json();
+  return (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+}
+function lezErrore(e){
+  if(e && e.tipo === 'rete') return 'Connessione con Claude non riuscita: controlla la rete e riprova.';
+  if(e && e.tipo === 'json') return 'Claude ha risposto in un formato inatteso: riprova con "Aggiorna ora".';
+  const s = e && e.status;
+  if(s === 401) return 'La chiave API non è valida: controllala in ⚙ Claude.';
+  if(s === 403) return 'La chiave API non ha i permessi per questa richiesta.';
+  if(s === 404) return 'Modello non trovato: controlla il nome del modello in ⚙ Claude.';
+  if(s === 429) return 'Troppe richieste ravvicinate: riprovo fra qualche minuto.';
+  if(s === 529 || s === 503) return 'Claude è sovraccarico in questo momento: riprova fra poco.';
+  if(s === 400) return 'Richiesta rifiutata' + (e.message ? ': ' + e.message : '') + '. Se parla di credito, ricarica il saldo nella console di Anthropic.';
+  return 'Non sono riuscito a scrivere gli appunti' + (e && e.message ? ' (' + e.message + ')' : '') + '.';
+}
+async function copiaTesto(t){
+  try{ await navigator.clipboard.writeText(t); return true; }catch(e){
+    try{ const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0;top:0';
+      document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }catch(err){ return false; }
+  }
+}
+const IC_MIC = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>;
+const IC_PAUSA = <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>;
+
+function LezionePanel({doc, onSalva, onInserisci}){
+  const docId = doc.id;
+  /* i dati della lezione vivono qui mentre il documento è aperto, e vanno sul documento ogni pochi secondi */
+  const L = useRef(null);
+  if(!L.current){
+    const z = doc.lezione || {};
+    const segs = Array.isArray(z.segs) ? z.segs : (z.segs && typeof z.segs === 'object' ? Object.values(z.segs) : []);
+    L.current = {segs: segs.filter(g => g && g.text).map(g => ({...g})), elapsed: z.elapsed || 0,
+      notedUpTo: z.notedUpTo || 0, notes: z.notes ? lezNorm(z.notes) : null, inserito: z.inserito || null};
+  }
+  const [, setGiro] = useState(0);
+  const ridisegna = () => setGiro(n => n + 1);
+  const [ascolto, setAscolto] = useState(false);
+  const [parziale, setParziale] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [stato, setStato] = useState('');
+  const [nota, setNota] = useState('');
+  const [incolla, setIncolla] = useState('');
+  const [auto, setAuto] = useState(() => +leggiLS('quaderno:lezAuto', '3'));
+  const [chiave, setChiave] = useState(() => leggiLS(CLAUDE_KEY, ''));
+  const [modello, setModello] = useState(() => leggiLS(CLAUDE_MODEL, CLAUDE_MODEL_DEF));
+  const [impost, setImpost] = useState(false);
+  const [bozzaChiave, setBozzaChiave] = useState('');
+  const [bozzaModello, setBozzaModello] = useState('');
+
+  const want = useRef(false), tStart = useRef(0), recRef = useRef(null), salvaT = useRef(null);
+  const ultimoAuto = useRef(0), riavvii = useRef([]), boxRef = useRef(null), scendi = useRef(false), busyRef = useRef(false);
+  const rif = useRef({}); // valori sempre aggiornati, per i timer e il riconoscimento vocale
+  rif.current = {onSalva, onInserisci, auto, chiave, modello, ctx: {titolo: doc.titolo, obiettivo: doc.obiettivo}};
+
+  const trascorso = () => L.current.elapsed + (tStart.current ? (Date.now() - tStart.current) / 1000 : 0);
+  const foto = () => JSON.parse(JSON.stringify({segs: L.current.segs, elapsed: Math.round(trascorso()),
+    notedUpTo: L.current.notedUpTo, notes: L.current.notes, inserito: L.current.inserito || null}));
+  const salvaOra = () => { clearTimeout(salvaT.current); salvaT.current = null; rif.current.onSalva(docId, foto()); };
+  const sporco = () => { if(!salvaT.current) salvaT.current = setTimeout(salvaOra, 10000); };
+  const inFondo = () => { const b = boxRef.current; return !b || b.scrollHeight - b.scrollTop - b.clientHeight < 70; };
+  useEffect(() => { if(scendi.current && boxRef.current){ boxRef.current.scrollTop = boxRef.current.scrollHeight; scendi.current = false; } });
+
+  const aggiungi = (testo, extra) => {
+    testo = String(testo || '').trim(); if(!testo) return;
+    scendi.current = inFondo();
+    const t = Math.round(trascorso()), s = L.current.segs, last = s[s.length - 1];
+    if(!extra && last && !last.mine && !last.closed && t - last.t < 45 && last.text.length < 450) last.text += ' ' + testo;
+    else s.push({t, text: testo, ...(extra || {})});
+    ridisegna(); sporco();
+  };
+
+  /* ── riconoscimento vocale: Chrome lo chiude dopo un po' di silenzio, quindi lo riavvio finché si ascolta ── */
+  const avviaRic = () => {
+    const rec = new SR_CLASSE();
+    rec.lang = 'it-IT'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+    rec.onresult = e => {
+      let p = '';
+      for(let i = e.resultIndex; i < e.results.length; i++){
+        const x = e.results[i];
+        if(x.isFinal) aggiungi(x[0].transcript); else p += x[0].transcript;
+      }
+      if(p) scendi.current = inFondo();
+      setParziale(p);
+    };
+    rec.onerror = e => {
+      if(e.error === 'not-allowed' || e.error === 'service-not-allowed') ferma('Il browser non ha dato il permesso per il microfono: consentilo dal lucchetto accanto all\'indirizzo e riprova.');
+      else if(e.error === 'audio-capture') ferma('Nessun microfono trovato su questo dispositivo.');
+      else if(e.error === 'network') setMsg('Il riconoscimento vocale del browser ha bisogno di internet: riprovo appena torna la rete.');
+    };
+    rec.onend = () => {
+      if(recRef.current !== rec || !want.current) return;
+      const ora = Date.now();
+      riavvii.current = riavvii.current.filter(x => ora - x < 15000); riavvii.current.push(ora);
+      if(riavvii.current.length > 6){ ferma('Il riconoscimento vocale si interrompe di continuo: premi di nuovo il microfono per riprovare.'); return; }
+      setTimeout(() => { if(want.current && recRef.current === rec) avviaRic(); }, 250);
+    };
+    recRef.current = rec;
+    try{ rec.start(); }catch(e){}
+  };
+  const parti = () => {
+    if(!SR_CLASSE || want.current) return;
+    setMsg(''); want.current = true; tStart.current = Date.now(); riavvii.current = [];
+    if(!ultimoAuto.current) ultimoAuto.current = Date.now();
+    setAscolto(true); avviaRic();
+  };
+  const ferma = (testo) => {
+    const eraAttivo = want.current;
+    want.current = false;
+    if(tStart.current){ L.current.elapsed = trascorso(); tStart.current = 0; }
+    const rec = recRef.current; recRef.current = null;
+    try{ rec && rec.stop(); }catch(e){}
+    setAscolto(false); setParziale('');
+    if(testo) setMsg(testo);
+    ridisegna(); salvaOra();
+    const R = rif.current;
+    if(eraAttivo && !testo && R.auto && R.chiave && !busyRef.current && lezParole(L.current.segs.slice(L.current.notedUpTo)) >= 40) aggiornaRef.current(false);
+  };
+  /* uscendo dal documento: smetto di ascoltare e salvo */
+  useEffect(() => () => {
+    want.current = false;
+    const rec = recRef.current; recRef.current = null;
+    try{ rec && rec.abort(); }catch(e){}
+    if(tStart.current){ L.current.elapsed = trascorso(); tStart.current = 0; }
+    clearTimeout(salvaT.current); rif.current.onSalva(docId, foto());
+  }, []);
+  useEffect(() => {
+    const via = () => { if(salvaT.current) salvaOra(); };
+    window.addEventListener('pagehide', via);
+    return () => window.removeEventListener('pagehide', via);
+  }, []);
+  /* il cronometro */
+  const [, setTic] = useState(0);
+  useEffect(() => { if(!ascolto) return; const t = setInterval(() => setTic(x => x + 1), 1000); return () => clearInterval(t); }, [ascolto]);
+
+  /* ── appunti con Claude ── */
+  const aggiorna = async (finale) => {
+    if(busyRef.current) return;
+    const R = rif.current;
+    if(!R.chiave){ setImpost(true); setStato('Per gli appunti automatici collega Claude con la tua chiave API, oppure usa "Copia per Claude".'); return; }
+    const n = L.current.segs.length;
+    const pezzo = finale ? L.current.segs.slice() : L.current.segs.slice(L.current.notedUpTo);
+    if(!pezzo.length){ setStato('Niente di nuovo da aggiungere agli appunti.'); return; }
+    if(n) L.current.segs[n - 1].closed = true;
+    busyRef.current = true; setBusy(true);
+    setStato(finale ? 'Claude scrive gli appunti finali…' : 'Claude aggiorna gli appunti…');
+    try{
+      const testo = await chiediClaude(R.chiave, R.modello, lezPrompt(R.ctx, pezzo, L.current.notes, finale), finale);
+      L.current.notes = lezNorm(lezJson(testo));
+      L.current.notedUpTo = n;
+      ridisegna(); salvaOra();
+      const ora = new Date().toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'});
+      setStato(finale ? 'Appunti finali pronti alle ' + ora + ': premi "Metti nel documento" per portarli negli appunti qui sotto.' : 'Appunti aggiornati alle ' + ora + '.');
+    }catch(e){
+      setStato(lezErrore(e));
+      if(e && e.status === 429) ultimoAuto.current = Date.now() + 180000;
+    }
+    busyRef.current = false; setBusy(false);
+  };
+  const aggiornaRef = useRef(aggiorna); aggiornaRef.current = aggiorna;
+  useEffect(() => {
+    const t = setInterval(() => {
+      const R = rif.current;
+      if(!want.current || !R.auto || !R.chiave || busyRef.current) return;
+      if(Date.now() - ultimoAuto.current >= R.auto * 60000 && lezParole(L.current.segs.slice(L.current.notedUpTo)) >= 60){
+        ultimoAuto.current = Date.now(); aggiornaRef.current(false);
+      }
+    }, 15000);
+    return () => clearInterval(t);
+  }, []);
+
+  const segna = () => {
+    const s = L.current.segs;
+    for(let i = s.length - 1; i >= 0; i--){ if(!s[i].mine){ s[i].star = true; s[i].closed = true; ridisegna(); sporco(); return; } }
+  };
+  const aggiungiMia = () => { const v = nota.trim(); if(!v) return; aggiungi(v, {mine:true}); setNota(''); };
+  const aggiungiIncollato = () => {
+    const parti_ = incolla.split(/\n+/).map(x => x.trim()).filter(Boolean);
+    if(!parti_.length) return;
+    parti_.forEach(p => aggiungi(p, {closed:true}));
+    setIncolla('');
+  };
+  const svuota = () => {
+    if(ascolto) return;
+    if(!confirm('Cancellare la trascrizione e gli appunti di Claude di questa lezione? Il testo nel documento resta com\'è.')) return;
+    L.current = {...LEZ_VUOTA(), inserito: null};
+    setStato(''); setMsg(''); ridisegna(); salvaOra();
+  };
+  const inserisci = () => {
+    const v = L.current.notes; if(!v) return;
+    if(L.current.inserito && !confirm('Gli appunti di Claude sono già stati messi nel documento. Li aggiungo di nuovo in fondo?')) return;
+    L.current.inserito = nowISO();
+    clearTimeout(salvaT.current); salvaT.current = null;
+    rif.current.onInserisci(docId, lezHtml(v), foto());   // testo e lezione insieme, in un solo salvataggio
+    ridisegna();
+    setStato('Appunti messi nel documento, qui sotto: puoi modificarli come vuoi.');
+  };
+  const copiaPerClaude = async () => {
+    const ok = await copiaTesto(lezPromptManuale(rif.current.ctx, L.current.segs));
+    setStato(ok ? 'Copiato: incollalo in una chat con Claude, poi incolla la risposta negli appunti qui sotto.' : 'Copia non riuscita.');
+  };
+  const salvaImpost = () => {
+    const k = bozzaChiave.trim(), m = bozzaModello.trim() || CLAUDE_MODEL_DEF;
+    if(k){ scriviLS(CLAUDE_KEY, k); setChiave(k); }
+    scriviLS(CLAUDE_MODEL, m); setModello(m);
+    setBozzaChiave(''); setImpost(false); setStato(k || chiave ? 'Claude collegato su questo dispositivo.' : '');
+  };
+  const togliChiave = () => { scriviLS(CLAUDE_KEY, null); setChiave(''); setBozzaChiave(''); setStato('Chiave rimossa da questo dispositivo.'); };
+
+  const segs = L.current.segs, v = L.current.notes;
+  const daFareAI = lezParole(segs.slice(L.current.notedUpTo));
+  return (
+    <div className="lez">
+      <div className="sec-h"><h3>Ascolto</h3><div className="rule"></div>
+        <button className="link-btn" onClick={() => { setImpost(o => !o); setBozzaModello(modello); }}>{chiave ? '⚙ Claude' : '⚙ Appunti automatici (a pagamento)'}</button>
+      </div>
+
+      {impost && (
+        <div className="lez-impost">
+          <p style={{marginTop:0}}>Gli appunti automatici usano una <b>chiave API di Claude</b>: la crei su console.anthropic.com, alla voce API Keys.
+            Si paga a consumo, a parte rispetto all'abbonamento a Claude. La chiave resta solo su questo dispositivo: non va su Firebase né negli altri tuoi dispositivi.</p>
+          <div className="f"><label>Chiave API {chiave ? '(già salvata: scrivine una nuova solo per cambiarla)' : ''}</label>
+            <input type="password" autoComplete="off" value={bozzaChiave} placeholder={chiave ? '••••••••' + chiave.slice(-4) : 'sk-ant-…'} onChange={e => setBozzaChiave(e.target.value)}/></div>
+          <div className="f"><label>Modello</label>
+            <input value={bozzaModello} onChange={e => setBozzaModello(e.target.value)} placeholder={CLAUDE_MODEL_DEF}/></div>
+          <div className="lez-azioni" style={{marginTop:8}}>
+            <button className="btn sm primary" onClick={salvaImpost}>Salva</button>
+            {chiave && <button className="btn sm danger" onClick={togliChiave}>Rimuovi chiave</button>}
+            <button className="btn sm ghost" onClick={() => setImpost(false)}>Chiudi</button>
+          </div>
+        </div>
+      )}
+
+      <div className="lez-rec">
+        <button className={'lez-btn' + (ascolto ? ' on' : '')} disabled={!SR_CLASSE} onClick={() => ascolto ? ferma() : parti()}
+          aria-label={ascolto ? 'Metti in pausa' : 'Avvia ascolto'} title={ascolto ? 'Metti in pausa' : 'Avvia ascolto'}>{ascolto ? IC_PAUSA : IC_MIC}</button>
+        <div>
+          <div className="lez-tempo">{fmtTempo(trascorso())}</div>
+          <div className="lez-sub">{!SR_CLASSE ? 'Questo browser non trascrive: usa Chrome o Edge sul computer, oppure incolla il testo.'
+            : ascolto ? 'In ascolto…' : segs.length ? 'In pausa: premi per riprendere' : 'Premi e fai partire la lezione'}</div>
+        </div>
+        <span className="spacer"></span>
+        {chiave && <label className="lez-auto">Appunti automatici
+          <select value={auto} onChange={e => { setAuto(+e.target.value); scriviLS('quaderno:lezAuto', e.target.value); }}>
+            <option value="0">solo a mano</option><option value="2">ogni 2 min</option><option value="3">ogni 3 min</option><option value="5">ogni 5 min</option>
+          </select>
+        </label>}
+      </div>
+      {msg && <div className="lez-msg">{msg}</div>}
+
+      <div className="lez-tx" ref={boxRef}>
+        {!segs.length && !parziale && (
+          <div className="lez-vuoto">La trascrizione compare qui mentre ascolti. Tieni Learnn e il Quaderno in due finestre affiancate, entrambe visibili, con l'audio che esce dalle casse.</div>
+        )}
+        {segs.map((g, i) => (
+          <div key={i} className={'lez-seg' + (g.mine ? ' mia' : '') + (g.star ? ' star' : '')}>
+            <span className="t">{fmtTempo(g.t)}</span>
+            <span className="x">{g.mine && <b>Mia nota · </b>}{g.text}</span>
+            <button className="s" title="Segna come importante" aria-label="Segna come importante"
+              onClick={() => { if(g.star) delete g.star; else g.star = true; ridisegna(); sporco(); }}>★</button>
+          </div>
+        ))}
+        {parziale && <div className="lez-parz">{parziale}</div>}
+      </div>
+
+      <div className="lez-riga">
+        <button className="btn sm" onClick={segna} disabled={!segs.some(g => !g.mine)}>★ Segna importante</button>
+        <input className="lez-nota" value={nota} placeholder="Una tua nota, con l'orario della lezione…"
+          onChange={e => setNota(e.target.value)} onKeyDown={e => { if(e.key === 'Enter'){ e.preventDefault(); aggiungiMia(); } }}/>
+        <button className="btn sm" onClick={aggiungiMia}>Aggiungi</button>
+      </div>
+      <details className="lez-incolla">
+        <summary>Niente microfono? Incolla una trascrizione</summary>
+        <textarea value={incolla} onChange={e => setIncolla(e.target.value)} placeholder="Incolla qui il testo della lezione (sottotitoli, trascrizione…)"/>
+        <div className="lez-azioni">
+          <button className="btn sm" onClick={aggiungiIncollato}>Aggiungi alla trascrizione</button>
+          {segs.length > 0 && !ascolto && <button className="btn sm ghost danger" onClick={svuota}>Svuota la lezione</button>}
+        </div>
+      </details>
+
+      <div className="sec-h"><h3>Appunti di Claude</h3><div className="rule"></div></div>
+      {!chiave ? (<>
+      <div className="lez-azioni">
+        <button className="btn sm primary" disabled={!segs.length} onClick={copiaPerClaude} title="Copia richiesta e trascrizione, da incollare in una chat con Claude">⧉ Copia per Claude</button>
+      </div>
+      <div className="lez-vuoto" style={{padding:'8px 0'}}>A fine lezione premi «Copia per Claude», incolla il testo in una chat con Claude e poi incolla la sua risposta negli appunti qui sotto. Gratis, senza chiave API.</div>
+      </>) : (
+      <div className="lez-azioni">
+        <button className="btn sm" disabled={busy || !segs.length} onClick={() => aggiorna(false)}>Aggiorna ora{daFareAI && v ? ' (' + daFareAI + ' parole nuove)' : ''}</button>
+        <button className="btn sm primary" disabled={busy || !segs.length} onClick={() => aggiorna(true)}>Appunti finali</button>
+        <button className="btn sm" disabled={busy || !v} onClick={inserisci}>Metti nel documento ↓</button>
+        <button className="btn sm ghost" disabled={!segs.length} onClick={copiaPerClaude} title="Copia richiesta e trascrizione, da incollare in una chat con Claude">Copia per Claude</button>
+      </div>)}
+      {stato && <div className={'lez-stato' + (busy ? ' busy' : '')}>{stato}</div>}
+      {v ? (
+        <details className="lez-note" open={!L.current.inserito}>
+          <summary>{L.current.inserito ? 'Anteprima (già messa nel documento)' : 'Anteprima degli appunti'}</summary>
+          {v.sintesi && <><h4>Sintesi</h4><p>{v.sintesi}</p></>}
+          {v.concetti.length > 0 && <><h4>Concetti chiave</h4>{v.concetti.map((c, i) => (
+            <div key={i}>{c.titolo && <h5>{c.titolo}</h5>}{c.punti.length > 0 && <ul>{c.punti.map((p, j) => <li key={j}>{p}</li>)}</ul>}</div>))}</>}
+          {v.definizioni.length > 0 && <><h4>Definizioni</h4><ul>{v.definizioni.map((x, i) => <li key={i}><b>{x.termine}</b>: {x.def}</li>)}</ul></>}
+          {v.esempi.length > 0 && <><h4>Esempi</h4><ul>{v.esempi.map((x, i) => <li key={i}>{x}</li>)}</ul></>}
+          {v.azioni.length > 0 && <><h4>Da applicare</h4><ul>{v.azioni.map((x, i) => <li key={i}>{x}</li>)}</ul></>}
+          {v.domande.length > 0 && <><h4>Domande di ripasso</h4>{v.domande.map((q, i) => <p key={i}><b>{q.d}</b><br/>{q.r}</p>)}</>}
+        </details>
+      ) : (
+        !stato && chiave && <div className="lez-vuoto" style={{padding:'8px 0'}}>Mentre ascolti, Claude aggiorna gli appunti da solo ogni pochi minuti. A fine lezione premi "Appunti finali", poi "Metti nel documento".</div>
+      )}
+    </div>
+  );
+}
+
 /* ═══════════ app ═══════════ */
 function App(){
   const [user,setUser] = useState(HAS_FB? undefined : null);
@@ -7967,6 +8416,7 @@ function App(){
                         {d.tipo==='riunione' && <span className="tag meet">{d.stato||'riunione'}</span>}
                         {d.tipo==='excel' && <span className="tag xl">Excel</span>}
                         {d.tipo==='disegno' && <span className="tag draw">disegno</span>}
+                        {d.tipo==='lezione' && <span className="tag lez">lezione</span>}
                         {aperteAz>0 && <span className="tag todo">{aperteAz} da fare</span>}
                       </div>
                       <span className="card-menu" title="Sposta, archivia, elimina"
@@ -8219,6 +8669,27 @@ function App(){
     const d = documentiRef.current[id];
     if(!d) return;
     saveDoc(id, {...d, disegno: dis, aggiornato: nowISO()});
+  };
+
+  /* la lezione (trascrizione e appunti di Claude): salvata sul documento da cui arriva.
+     Se c'è testo dell'editor ancora in attesa lo porto con me, così un salvataggio non cancella l'altro. */
+  const [rtVer,setRtVer] = useState(0);
+  const prendiCorpo = (id, d) => {
+    const p = corpoInAttesa.current;
+    if(p && p.id === id){ clearTimeout(bodyTimer.current); corpoInAttesa.current = null; return p.html; }
+    return d.corpo || '';
+  };
+  const onLezione = (id, lez) => {
+    const d = documentiRef.current[id];
+    if(!d) return;
+    saveDoc(id, {...d, corpo: prendiCorpo(id, d), lezione: lez, aggiornato: nowISO()});
+  };
+  /* gli appunti di Claude finiscono in fondo al testo del documento; l'editor si ricarica per mostrarli */
+  const inserisciLezione = (id, html, lez) => {
+    const d = documentiRef.current[id];
+    if(!d) return;
+    saveDoc(id, {...d, corpo: prendiCorpo(id, d) + html, lezione: lez || d.lezione, aggiornato: nowISO()});
+    setRtVer(v=>v+1);
   };
 
   /* cambiando documento, salvo subito quello che era in attesa (prima veniva buttato) */
@@ -8533,12 +9004,14 @@ function App(){
                 const t = e.target.value, p = {tipo:t};
                 if(t === 'riunione'){ if(!doc.stato) p.stato = 'da preparare'; if(!doc.data) p.data = today(); }
                 if(t === 'disegno' && !doc.disegno) p.disegno = {tratti:[], h:1414, sfondo:'bianco'};
+                if(t === 'lezione'){ if(!doc.lezione) p.lezione = {segs:[], elapsed:0, notedUpTo:0, notes:null}; if(!doc.data) p.data = today(); }
                 patchDoc(p);
               }}>
                 <option value="nota">Appunto</option>
                 <option value="riunione">Riunione</option>
                 <option value="disegno">Disegno</option>
                 <option value="excel">Excel</option>
+                <option value="lezione">Lezione</option>
               </select>
             </div>
             <div className="f"><label>Data</label>
@@ -8596,6 +9069,13 @@ function App(){
               <Lavagna docKey={doc.id} value={doc.disegno} onChange={dis=>onDisegno(dis, doc.id)}/>
               <div className="sec-h"><h3>Appunti</h3><div className="rule"></div></div>
               <RichText docKey={doc.id} value={doc.corpo} onChange={onBody} placeholder="Note sul disegno…"/>
+            </>
+          ) : doc.tipo==='lezione' ? (
+            <>
+              <LezionePanel key={doc.id} doc={doc} onSalva={onLezione} onInserisci={inserisciLezione}/>
+              <div className="sec-h"><h3>Appunti</h3><div className="rule"></div></div>
+              <RichText key={'lez' + rtVer} docKey={doc.id} value={doc.corpo} onChange={onBody}
+                placeholder="Gli appunti della lezione arrivano qui con «Metti nel documento»; puoi scriverci anche tu…"/>
             </>
           ) : (
             <>
@@ -8923,6 +9403,7 @@ function App(){
                   {d.tipo==='riunione' && <span className="tag meet">{d.stato||'riunione'}</span>}
                         {d.tipo==='excel' && <span className="tag xl">Excel</span>}
                         {d.tipo==='disegno' && <span className="tag draw">disegno</span>}
+                        {d.tipo==='lezione' && <span className="tag lez">lezione</span>}
                   {aperte>0 && !d.cestinato && <span className="tag todo">{aperte} da fare</span>}
                   {d.cestinato && <span className="tag cest">restano {giorniCestino(d.cestinato)} giorni</span>}
                   {!d.cestinato && d.archiviato && <span className="tag arch">archiviato</span>}
