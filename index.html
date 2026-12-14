@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "14 dic 2026 · lezioni: lingue e iPhone";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "15 dic 2026 · lezioni: modifica e taglia la trascrizione";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -812,7 +812,7 @@ body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .lez-auto select{border:1px solid var(--line);border-radius:var(--radius);padding:3px 6px;background:var(--paper)}
 .lez-msg{margin-top:8px;font-size:13px;color:var(--red);background:#f7e9e8;border:1px solid #e8cfcd;border-radius:8px;padding:7px 10px}
 .lez-tx{margin-top:10px;border:1px solid var(--line);border-radius:10px;max-height:340px;min-height:110px;overflow:auto;padding:6px;background:var(--paper)}
-.lez-seg{display:grid;grid-template-columns:46px minmax(0,1fr) 28px;gap:6px;padding:5px 6px;border-radius:6px;align-items:start}
+.lez-seg{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:6px;padding:5px 6px;border-radius:6px;align-items:start}
 .lez-seg .t{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}
 .lez-seg .s{border:0;background:none;color:#c3ccc6;font-size:15px;padding:0;line-height:1.2}
 .lez-seg .s:hover{color:var(--amber)}
@@ -820,6 +820,22 @@ body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .lez-seg.star .s{color:var(--amber)}
 .lez-seg.mia{background:var(--accent-soft)}
 .lez-seg.mia b{color:var(--accent);font-weight:600}
+.lez-seg .x{cursor:text;white-space:pre-wrap;overflow-wrap:anywhere}
+.lez-seg .az{display:flex;gap:2px;align-items:flex-start}
+.lez-seg .d{border:0;background:none;color:#c3ccc6;font-size:13px;padding:0 2px;line-height:1.4}
+.lez-seg .d:hover{color:var(--red)}
+@media(hover:hover){.lez-seg .d{opacity:0}.lez-seg:hover .d{opacity:1}}
+.lez-tx.sel .lez-seg{cursor:pointer;user-select:none}
+.lez-tx.sel .lez-seg .x{cursor:pointer}
+.lez-seg .ck{font-size:16px;color:var(--muted);line-height:1.2}
+.lez-seg.selez{background:#e3ecf6;outline:1px solid #b9cde4}
+.lez-seg.selez .ck{color:#2b5d80}
+.lez-mod{width:100%;min-height:64px;border:1px solid var(--accent);border-radius:6px;padding:5px 7px;font:inherit;resize:vertical;background:#fff}
+.lez-strum{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.lez-strum .spacer{flex:1}
+.lez-info{font-size:12px;color:var(--muted)}
+.lez-strum .btn.danger{color:var(--red)}
+.lez-annulla{margin-top:6px;font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:center}
 .lez-parz{color:var(--muted);font-style:italic;padding:4px 6px 4px 58px}
 .lez-vuoto{color:var(--muted);padding:14px 10px;font-size:13.5px}
 .lez-riga{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
@@ -7817,6 +7833,12 @@ function LezionePanel({doc, onSalva, onInserisci}){
   const [bozzaChiave, setBozzaChiave] = useState('');
   const [bozzaModello, setBozzaModello] = useState('');
   const [lingua, setLingua] = useState(() => leggiLS('quaderno:lezLingua', 'it-IT'));
+  const [selez, setSelez] = useState(null);          // null = niente selezione; altrimenti Set degli indici scelti
+  const [ultimo, setUltimo] = useState(-1);          // ultimo blocco toccato in selezione, per "dall'inizio" / "fino alla fine"
+  const [modifica, setModifica] = useState(-1);      // blocco che si sta correggendo
+  const [bozza, setBozza] = useState('');
+  const [annullabile, setAnnullabile] = useState('');
+  const undo = useRef(null);
 
   const want = useRef(false), tStart = useRef(0), recRef = useRef(null), salvaT = useRef(null);
   const ultimoAuto = useRef(0), riavvii = useRef([]), boxRef = useRef(null), scendi = useRef(false), busyRef = useRef(false);
@@ -7971,7 +7993,56 @@ function LezionePanel({doc, onSalva, onInserisci}){
     if(ascolto) return;
     if(!confirm('Cancellare la trascrizione e gli appunti di Claude di questa lezione? Il testo nel documento resta com\'è.')) return;
     L.current = {...LEZ_VUOTA(), inserito: null};
+    undo.current = null; setAnnullabile(''); setSelez(null); setModifica(-1);
     setStato(''); setMsg(''); ridisegna(); salvaOra();
+  };
+  /* ── modifica della trascrizione: correggi, elimina, taglia, unisci (con annulla) ── */
+  const cambiaSegs = (nuovi, notedUpTo, testo) => {
+    undo.current = {segs: L.current.segs.map(g => ({...g})), notedUpTo: L.current.notedUpTo, dopo: nuovi.length};
+    L.current.segs = nuovi; L.current.notedUpTo = Math.min(notedUpTo, nuovi.length);
+    setSelez(null); setUltimo(-1); setModifica(-1); setAnnullabile(testo);
+    ridisegna(); salvaOra();
+  };
+  const eliminaSegs = idx => {
+    if(!idx.size) return;
+    const s = L.current.segs;
+    const prima = s.slice(0, L.current.notedUpTo).filter((g, i) => !idx.has(i)).length;
+    cambiaSegs(s.filter((g, i) => !idx.has(i)), prima, idx.size === 1 ? 'Eliminato 1 blocco.' : 'Eliminati ' + idx.size + ' blocchi.');
+  };
+  const unisciSegs = idx => {
+    const o = [...idx].sort((a, b) => a - b); if(o.length < 2) return;
+    const s = L.current.segs, primo = o[0];
+    const unito = {...s[primo], text: o.map(i => s[i].text).join(' '), closed: true};
+    if(o.some(i => s[i].star)) unito.star = true;
+    const via = new Set(o.slice(1));
+    const nuovi = s.map((g, i) => i === primo ? unito : g).filter((g, i) => !via.has(i));
+    const prima = s.slice(0, L.current.notedUpTo).filter((g, i) => !via.has(i)).length;
+    cambiaSegs(nuovi, prima, 'Uniti ' + o.length + ' blocchi.');
+  };
+  const annulla = () => {
+    const u = undo.current; if(!u) return;
+    const arrivati = L.current.segs.slice(u.dopo);   // quello trascritto nel frattempo non va perso
+    L.current.segs = u.segs.concat(arrivati); L.current.notedUpTo = u.notedUpTo;
+    undo.current = null; setAnnullabile(''); setSelez(null); setModifica(-1);
+    ridisegna(); salvaOra();
+  };
+  const iniziaModifica = i => { const g = L.current.segs[i]; if(!g) return; g.closed = true; setModifica(i); setBozza(g.text); };
+  const salvaModifica = () => {
+    const i = modifica; if(i < 0) return;
+    setModifica(-1);
+    const g = L.current.segs[i], v = bozza.trim();
+    if(!g) return;
+    if(!v){ eliminaSegs(new Set([i])); return; }
+    if(g.text !== v){ g.text = v; undo.current = null; setAnnullabile(''); ridisegna(); sporco(); }
+  };
+  const tocca = i => {
+    setSelez(sel => { const n = new Set(sel || []); if(n.has(i)) n.delete(i); else n.add(i); return n; });
+    setUltimo(i);
+  };
+  const selezIntervallo = (da, a) => { const n = new Set(); for(let i = da; i <= a; i++) n.add(i); setSelez(n); };
+  const copiaTrascrizione = async () => {
+    const ok = await copiaTesto(L.current.segs.map(lezRiga).join('\n'));
+    setStato(ok ? 'Trascrizione copiata.' : 'Copia non riuscita.');
   };
   const inserisci = () => {
     const v = L.current.notes; if(!v) return;
@@ -8041,22 +8112,56 @@ function LezionePanel({doc, onSalva, onInserisci}){
       </div>
       {msg && <div className="lez-msg">{msg}</div>}
 
-      <div className="lez-tx" ref={boxRef}>
+      <div className={'lez-tx' + (selez ? ' sel' : '')} ref={boxRef}>
         {!segs.length && !parziale && (
           <div className="lez-vuoto">{LEZ_IOS
             ? 'La trascrizione compare qui mentre ascolti. Su iPhone il microfono non sente l\'audio che esce dal telefono stesso: fai partire la lezione su un altro dispositivo (computer o casse) e tieni l\'iPhone vicino.'
             : 'La trascrizione compare qui mentre ascolti. Tieni Learnn e il Quaderno in due finestre affiancate, entrambe visibili, con l\'audio che esce dalle casse.'}</div>
         )}
         {segs.map((g, i) => (
-          <div key={i} className={'lez-seg' + (g.mine ? ' mia' : '') + (g.star ? ' star' : '')}>
+          <div key={i} className={'lez-seg' + (g.mine ? ' mia' : '') + (g.star ? ' star' : '') + (selez && selez.has(i) ? ' selez' : '')}
+            onClick={selez ? () => tocca(i) : undefined}>
             <span className="t">{fmtTempo(g.t)}</span>
-            <span className="x">{g.mine && <b>Mia nota · </b>}{g.text}</span>
-            <button className="s" title="Segna come importante" aria-label="Segna come importante"
-              onClick={() => { if(g.star) delete g.star; else g.star = true; ridisegna(); sporco(); }}>★</button>
+            {modifica === i ? (
+              <textarea className="lez-mod" autoFocus value={bozza} onChange={e => setBozza(e.target.value)} onBlur={salvaModifica}
+                onKeyDown={e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); e.currentTarget.blur(); } else if(e.key === 'Escape'){ setBozza(g.text); setModifica(-1); } }}/>
+            ) : (
+              <span className="x" title={selez ? '' : 'Tocca per correggere'} onClick={selez ? undefined : () => iniziaModifica(i)}>{g.mine && <b>Mia nota · </b>}{g.text}</span>
+            )}
+            {selez ? <span className="ck">{selez.has(i) ? '☑' : '☐'}</span> : (
+              <span className="az">
+                <button className="s" title="Segna come importante" aria-label="Segna come importante"
+                  onClick={() => { if(g.star) delete g.star; else g.star = true; ridisegna(); sporco(); }}>★</button>
+                <button className="d" title="Elimina questo blocco" aria-label="Elimina questo blocco" onMouseDown={e => e.preventDefault()}
+                  onClick={() => eliminaSegs(new Set([i]))}>✕</button>
+              </span>
+            )}
           </div>
         ))}
         {parziale && <div className="lez-parz">{parziale}</div>}
       </div>
+      {segs.length > 0 && (
+        <div className="lez-strum">
+          {!selez ? (<>
+            <span className="lez-info">{lezParole(segs)} parole · tocca un testo per correggerlo</span>
+            <span className="spacer"></span>
+            <button className="btn sm ghost" onClick={() => { setModifica(-1); setUltimo(-1); setSelez(new Set()); }} title="Scegli più blocchi da eliminare o unire">☐ Seleziona</button>
+            <button className="btn sm ghost" onClick={copiaTrascrizione}>⧉ Copia testo</button>
+            {!ascolto && <button className="btn sm ghost danger" onClick={svuota}>Svuota</button>}
+          </>) : (<>
+            <span className="lez-info">{selez.size ? selez.size + ' selezionati' : 'Tocca i blocchi da scegliere'}</span>
+            <span className="spacer"></span>
+            {ultimo >= 0 && <button className="btn sm ghost" onClick={() => selezIntervallo(0, ultimo)} title="Seleziona dall'inizio fino a questo blocco">↑ Dall'inizio</button>}
+            {ultimo >= 0 && <button className="btn sm ghost" onClick={() => selezIntervallo(ultimo, segs.length - 1)} title="Seleziona da questo blocco fino alla fine">↓ Fino alla fine</button>}
+            <button className="btn sm ghost" onClick={() => selezIntervallo(0, segs.length - 1)}>Tutti</button>
+            {selez.size > 1 && <button className="btn sm" onClick={() => unisciSegs(selez)}>Unisci</button>}
+            <button className="btn sm danger" disabled={!selez.size} onClick={() => eliminaSegs(selez)}>Elimina{selez.size ? ' (' + selez.size + ')' : ''}</button>
+            <button className="btn sm ghost" onClick={() => setSelez(null)}>Fine</button>
+          </>)}
+        </div>
+      )}
+      {annullabile && <div className="lez-annulla">{annullabile}<button className="link-btn" onClick={annulla}>↶ Annulla</button>
+        <button className="link-btn" onClick={() => { undo.current = null; setAnnullabile(''); }}>OK</button></div>}
 
       <div className="lez-riga">
         <button className="btn sm" onClick={segna} disabled={!segs.some(g => !g.mine)}>★ Segna importante</button>
@@ -8069,7 +8174,6 @@ function LezionePanel({doc, onSalva, onInserisci}){
         <textarea value={incolla} onChange={e => setIncolla(e.target.value)} placeholder="Incolla qui il testo della lezione (sottotitoli, trascrizione…)"/>
         <div className="lez-azioni">
           <button className="btn sm" onClick={aggiungiIncollato}>Aggiungi alla trascrizione</button>
-          {segs.length > 0 && !ascolto && <button className="btn sm ghost danger" onClick={svuota}>Svuota la lezione</button>}
         </div>
       </details>
 
