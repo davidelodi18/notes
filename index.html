@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "15 dic 2026 · nuova registrazione da zero";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "15 dic 2026 · trascrizione aggiornata su tutti i dispositivi";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -7888,6 +7888,13 @@ function lezNorm(v){
     domande: A(v.domande).map(x => ({d: S(x && x.d), r: S(x && x.r)})).filter(x => x.d)
   };
 }
+/* impronta del contenuto di una lezione, per capire se è cambiata su un altro dispositivo */
+function lezFirma(z){
+  z = z || {};
+  const sg = Array.isArray(z.segs) ? z.segs : (z.segs && typeof z.segs === 'object' ? Object.values(z.segs) : []);
+  return JSON.stringify([sg.filter(g => g && g.text).map(g => [g.t, g.text, !!g.star, !!g.mine, g.s || '']), Math.round(z.elapsed || 0),
+    z.sessione || '', z.notedUpTo || 0, z.notes ? JSON.stringify(lezNorm(z.notes)) : '', z.inserito || '']);
+}
 /* appunti → HTML per l'editor del documento */
 function lezHtml(v){
   const e = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -7995,7 +8002,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
 
   const want = useRef(false), tStart = useRef(0), recRef = useRef(null), salvaT = useRef(null);
   const ultimoAuto = useRef(0), riavvii = useRef([]), boxRef = useRef(null), scendi = useRef(false), busyRef = useRef(false);
-  const vuoti = useRef(0), parzRef = useRef('');
+  const vuoti = useRef(0), parzRef = useRef(''), ultimoVivo = useRef(0), interrompiRef = useRef(() => {});
   const rif = useRef({}); // valori sempre aggiornati, per i timer e il riconoscimento vocale
   rif.current = {onSalva, onInserisci, auto, chiave, modello, lingua, ctx: {titolo: doc.titolo, obiettivo: doc.obiettivo}};
 
@@ -8003,8 +8010,9 @@ function LezionePanel({doc, onSalva, onInserisci}){
   const foto = () => JSON.parse(JSON.stringify({segs: L.current.segs, elapsed: Math.round(trascorso()),
     notedUpTo: L.current.notedUpTo, notes: L.current.notes, inserito: L.current.inserito || null, sessione: L.current.sessione || null}));
   const sessOra = () => L.current.sessione || 'base';   // la registrazione in corso (ognuna riparte da 0:00)
-  const salvaOra = () => { clearTimeout(salvaT.current); salvaT.current = null; rif.current.onSalva(docId, foto()); };
-  const sporco = () => { if(!salvaT.current) salvaT.current = setTimeout(salvaOra, 10000); };
+  const daSalvare = useRef(false);   // modifiche fatte qui e non ancora mandate
+  const salvaOra = () => { clearTimeout(salvaT.current); salvaT.current = null; daSalvare.current = false; rif.current.onSalva(docId, foto()); };
+  const sporco = () => { daSalvare.current = true; if(!salvaT.current) salvaT.current = setTimeout(salvaOra, 5000); };
   const inFondo = () => { const b = boxRef.current; return !b || b.scrollHeight - b.scrollTop - b.clientHeight < 70; };
   useEffect(() => { if(scendi.current && boxRef.current){ boxRef.current.scrollTop = boxRef.current.scrollHeight; scendi.current = false; } });
 
@@ -8150,12 +8158,13 @@ function LezionePanel({doc, onSalva, onInserisci}){
     else setAMsg('Non riesco a scaricare questo audio da Firebase: controlla la connessione e riprova.');
     return b;
   };
-  const salvaAudio = (A, fine) => {
+  const salvaAudio = async (A, fine) => {
     if(fine){ clearInterval(A.timer); if(!A.tieniStream){ try{ A.stream && A.stream.getTracks().forEach(t => t.stop()); }catch(e){} } }
     if(A.scarta){ if(fine){ chiudendo.current.delete(A.blobId); audioTogli([A.clipId], [A.blobId]).then(ricaricaAudio); } return; }
     if(!A.chunks.length){ if(fine){ chiudendo.current.delete(A.blobId); ricaricaAudio(); } return; }
     const blob = new Blob(A.chunks, {type: A.mime});
-    const dur = Math.max(0.5, ((A.fine || Date.now()) - A.start) / 1000);
+    let dur = Math.max(0.5, ((A.fine || Date.now()) - A.start) / 1000);
+    if(fine){ const vera = await durataAudio(blob).catch(() => 0); if(vera > 0.3) dur = vera; }   // a fine parte uso la durata vera del file
     const clip = {id: A.clipId, docId, blobId: A.blobId, sess: A.sess, t0: A.t0, da: 0, a: dur, durTot: dur, blobSize: blob.size, mime: A.mime, creato: A.creato};
     const u = urlRef.current[A.blobId]; if(u){ URL.revokeObjectURL(u); delete urlRef.current[A.blobId]; if(playerRef.current && playerRef.current._blob === A.blobId) playerRef.current._blob = null; }
     audioScrivi({id: A.blobId, blob}, [clip]).then(() => { if(fine) chiudendo.current.delete(A.blobId); return ricaricaAudio(); })
@@ -8168,6 +8177,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
     try{
       const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: true}});
       if(audRef.current !== A){ stream.getTracks().forEach(t => t.stop()); return; }   // fermato mentre chiedeva il permesso
+      stream.getAudioTracks().forEach(t => { t.onended = () => { if(audRef.current && audRef.current.stream === stream) interrompiRef.current(); }; });
       avviaRegistratore(A, stream);
       setAudioOn(true); setAMsg('');
       try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
@@ -8186,7 +8196,14 @@ function LezionePanel({doc, onSalva, onInserisci}){
     const rec = new MediaRecorder(stream, AUDIO_MIME ? {mimeType: AUDIO_MIME, audioBitsPerSecond: 32000} : {audioBitsPerSecond: 32000});
     A.stream = stream; A.rec = rec; A.mime = rec.mimeType || AUDIO_MIME || 'audio/webm';
     rec.ondataavailable = e => { if(e.data && e.data.size) A.chunks.push(e.data); };
-    rec.onstop = () => salvaAudio(A, true);
+    rec.onstop = () => {
+      if(!A.fine){   // fermato dal dispositivo (schermo bloccato, microfono preso da un'altra app…)
+        A.fine = Math.min(Date.now(), (ultimoVivo.current || Date.now()) + 1500);
+        chiudendo.current.add(A.blobId);
+        if(audRef.current === A) setTimeout(() => ripresaRef.current && interrompiRef.current(), 0);
+      }
+      salvaAudio(A, true);
+    };
     A.t0 = trascorso(); A.start = Date.now(); A.sess = sessOra();
     rec.start(5000);
     A.timer = setInterval(() => salvaAudio(A, false), 30000);   // salvo spesso: se la pagina si chiude non perdo tutto
@@ -8226,8 +8243,8 @@ function LezionePanel({doc, onSalva, onInserisci}){
   const fermaAudio = () => {
     const A = audRef.current; if(!A) return;
     audRef.current = null; setAudioOn(false);
-    A.fine = Date.now(); chiudendo.current.add(A.blobId);
-    if(A.rec && A.rec.state !== 'inactive'){ try{ A.rec.stop(); }catch(e){ salvaAudio(A, true); } }
+    if(!A.fine) A.fine = Date.now();
+    if(A.rec && A.rec.state !== 'inactive'){ chiudendo.current.add(A.blobId); try{ A.rec.stop(); }catch(e){ salvaAudio(A, true); } }
     else { clearInterval(A.timer); try{ A.stream && A.stream.getTracks().forEach(t => t.stop()); }catch(e){} }
   };
   /* ── ascolto della registrazione ── */
@@ -8340,6 +8357,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
   };
   /* uscendo dal documento: smetto di ascoltare e salvo */
   useEffect(() => () => {
+    const stava = want.current;
     want.current = false;
     const rec = recRef.current; recRef.current = null;
     try{ rec && rec.abort(); }catch(e){}
@@ -8347,16 +8365,57 @@ function LezionePanel({doc, onSalva, onInserisci}){
     try{ playerRef.current && playerRef.current.pause(); }catch(e){}
     Object.values(urlRef.current).forEach(u => URL.revokeObjectURL(u));
     if(tStart.current){ L.current.elapsed = trascorso(); tStart.current = 0; }
-    clearTimeout(salvaT.current); rif.current.onSalva(docId, foto());
+    clearTimeout(salvaT.current);
+    /* salvo solo se qui è cambiato qualcosa: altrimenti rischierei di sovrascrivere con una copia vecchia
+       la trascrizione fatta nel frattempo su un altro dispositivo */
+    if(stava || daSalvare.current) rif.current.onSalva(docId, foto());
   }, []);
+  /* la trascrizione arrivata da un altro dispositivo: la mostro subito, se qui non sto ascoltando né modificando */
   useEffect(() => {
-    const via = () => { if(salvaT.current) salvaOra(); };
-    window.addEventListener('pagehide', via);
-    return () => window.removeEventListener('pagehide', via);
+    const z = doc.lezione || {};
+    if(want.current || daSalvare.current || salvaT.current || modifica >= 0) return;
+    if(lezFirma(z) === lezFirma(L.current)) return;
+    const sg = Array.isArray(z.segs) ? z.segs : (z.segs && typeof z.segs === 'object' ? Object.values(z.segs) : []);
+    L.current = {segs: sg.filter(g => g && g.text).map(g => ({...g})), elapsed: z.elapsed || 0, notedUpTo: z.notedUpTo || 0,
+      notes: z.notes ? lezNorm(z.notes) : null, inserito: z.inserito || null, sessione: z.sessione || null};
+    undo.current = null; setAnnullabile(''); setSelez(null); ridisegna();
+  }, [doc.lezione]);
+  useEffect(() => {
+    const via = () => { if(salvaT.current || (want.current && document.visibilityState === 'hidden')) salvaOra(); };
+    window.addEventListener('pagehide', via); document.addEventListener('visibilitychange', via);
+    return () => { window.removeEventListener('pagehide', via); document.removeEventListener('visibilitychange', via); };
   }, []);
   /* il cronometro */
   const [, setTic] = useState(0);
-  useEffect(() => { if(!ascolto) return; const t = setInterval(() => setTic(x => x + 1), 1000); return () => clearInterval(t); }, [ascolto]);
+  useEffect(() => { if(!ascolto) return; ultimoVivo.current = Date.now();
+    const t = setInterval(() => { ultimoVivo.current = Date.now(); setTic(x => x + 1); }, 1000); return () => clearInterval(t); }, [ascolto]);
+  /* ── schermo acceso mentre si ascolta, e controllo al ritorno se il dispositivo ha interrotto tutto ── */
+  const interrompi = () => {
+    if(!want.current) return;
+    const t = Math.min(Date.now(), (ultimoVivo.current || Date.now()) + 1000);
+    if(tStart.current){ L.current.elapsed += Math.max(0, (t - tStart.current) / 1000); tStart.current = 0; }   // il tempo da bloccato non conta
+    const A = audRef.current; if(A && !A.fine) A.fine = t;
+    ferma('Registrazione interrotta (schermo bloccato o app chiusa): quello registrato fino a quel momento è salvato. Premi il microfono per continuare.');
+  };
+  const controllaRipresa = () => {
+    if(!want.current) return;
+    const A = audRef.current;
+    const audioMorto = A && A.rec && (A.rec.state === 'inactive' || (A.stream && A.stream.getAudioTracks().every(t => t.readyState === 'ended')));
+    const congelato = LEZ_IOS && Date.now() - (ultimoVivo.current || Date.now()) > 8000;   // su iPhone/iPad la pagina era ferma
+    if(audioMorto || congelato) interrompi();
+  };
+  const ripresaRef = useRef(controllaRipresa); ripresaRef.current = controllaRipresa;
+  interrompiRef.current = interrompi;
+  useEffect(() => {
+    if(!ascolto) return;
+    let attivo = true, lock = null;
+    const prendi = () => { try{ navigator.wakeLock && navigator.wakeLock.request('screen').then(w => { if(attivo) lock = w; else w.release(); }).catch(() => {}); }catch(e){} };
+    prendi();
+    const vis = () => { if(document.visibilityState === 'visible'){ ripresaRef.current(); if(attivo && want.current) prendi(); } };
+    document.addEventListener('visibilitychange', vis);
+    window.addEventListener('pageshow', vis);
+    return () => { attivo = false; document.removeEventListener('visibilitychange', vis); window.removeEventListener('pageshow', vis); try{ lock && lock.release(); }catch(e){} };
+  }, [ascolto]);
 
   /* ── appunti con Claude ── */
   const aggiorna = async (finale) => {
