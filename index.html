@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "15 dic 2026 · conferma prima di eliminare più blocchi";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "15 dic 2026 · un tocco basta, indietro da Spazio, niente sovrascritture";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -113,8 +113,11 @@ body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .nav-item.figlia .name{color:var(--ink-soft)}
 .nav-item .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav-item .n{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-.nav-item .edit{opacity:0;font-size:12px;color:var(--muted);padding:0 2px}
-.nav-item:hover .edit{opacity:1}
+.nav-item .edit{font-size:12px;color:var(--muted);padding:0 2px}
+/* le icone che compaiono passandoci sopra solo dove c'è un mouse: sul telefono il primo tocco
+   farebbe solo "passare sopra" e servirebbe un secondo tocco per aprire */
+@media(hover:hover){.nav-item .edit{opacity:0}.nav-item:hover .edit{opacity:1}}
+@media(hover:none){.nav-item .edit{opacity:.5}}
 .nav-add{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:1px dashed var(--line);
   background:transparent;border-radius:var(--radius);color:var(--muted);margin-top:4px}
 .nav-add:hover{border-color:var(--accent);color:var(--accent)}
@@ -153,8 +156,9 @@ body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .riga-cart .ic{font-size:13px;flex:none;color:var(--muted)}
 .riga-cart .t{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .riga-cart .q{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-.riga-cart .ed{opacity:0;color:var(--muted);font-size:12px;padding:0 3px}
-.riga-cart:hover .ed{opacity:1}
+.riga-cart .ed{color:var(--muted);font-size:12px;padding:0 3px}
+@media(hover:hover){.riga-cart .ed{opacity:0}.riga-cart:hover .ed{opacity:1}}
+@media(hover:none){.riga-cart .ed{opacity:.5}}
 .riga-cart.drop{background:var(--accent-soft)!important;box-shadow:inset 0 0 0 1px var(--accent)}
 .fuori-linea{position:fixed;left:12px;bottom:12px;z-index:80;max-width:min(560px,calc(100vw - 24px));background:#5a3d16;color:#fff;
   font-size:12.5px;padding:8px 12px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.2);line-height:1.35}
@@ -7901,6 +7905,18 @@ function lezFirma(z){
   return JSON.stringify([sg.filter(g => g && g.text).map(g => [g.t, g.text, !!g.star, !!g.mine, g.s || '']), Math.round(z.elapsed || 0),
     z.sessione || '', z.notedUpTo || 0, z.notes ? JSON.stringify(lezNorm(z.notes)) : '', z.inserito || '']);
 }
+/* unione a tre vie dei blocchi: base = com'erano quando li ho caricati qui, loc = come sono qui, rem = come sono adesso online.
+   Tengo quello che c'è online, tolgo quello che ho eliminato qui, aggiungo quello che ho aggiunto o corretto qui. */
+const lezArr = x => Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []);
+const lezChiaveSeg = g => (g.s || 'base') + '|' + g.t + '|' + g.text;
+const lezFirmaSegs = segs => JSON.stringify(lezArr(segs).filter(g => g && g.text).map(lezChiaveSeg));
+function lezUnisci(base, loc, rem){
+  const B = new Set(base.map(lezChiaveSeg)), Lk = new Map(loc.map(g => [lezChiaveSeg(g), g])), visti = new Set(), out = [];
+  rem.filter(g => g && g.text).forEach(g => { const k = lezChiaveSeg(g); if(visti.has(k) || (B.has(k) && !Lk.has(k))) return; visti.add(k); out.push(Lk.get(k) || g); });
+  loc.forEach(g => { const k = lezChiaveSeg(g); if(!visti.has(k) && !B.has(k)){ visti.add(k); out.push(g); } });
+  const ord = g => (g.s && g.s !== 'base') ? g.s : '0';
+  return out.map((g, i) => [g, i]).sort((a, b) => ord(a[0]) < ord(b[0]) ? -1 : ord(a[0]) > ord(b[0]) ? 1 : (a[0].t - b[0].t) || (a[1] - b[1])).map(x => x[0]);
+}
 /* appunti → HTML per l'editor del documento */
 function lezHtml(v){
   const e = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -8024,7 +8040,20 @@ function LezionePanel({doc, onSalva, onInserisci}){
     notedUpTo: L.current.notedUpTo, notes: L.current.notes, inserito: L.current.inserito || null, sessione: L.current.sessione || null}));
   const sessOra = () => L.current.sessione || 'base';   // la registrazione in corso (ognuna riparte da 0:00)
   const daSalvare = useRef(false);   // modifiche fatte qui e non ancora mandate
-  const salvaOra = () => { clearTimeout(salvaT.current); salvaT.current = null; daSalvare.current = false; rif.current.onSalva(docId, foto()); };
+  const docRef = useRef(doc); docRef.current = doc;
+  const baseSegs = useRef(null); if(baseSegs.current === null) baseSegs.current = L.current.segs.map(g => ({...g}));
+  const unisciRemoto = () => {
+    const rem = docRef.current && docRef.current.lezione ? lezArr(docRef.current.lezione.segs) : null;
+    if(rem && lezFirmaSegs(rem) !== lezFirmaSegs(baseSegs.current)){ L.current.segs = lezUnisci(baseSegs.current, L.current.segs, rem); ridisegna(); }
+  };
+  const salvaOra = () => {
+    clearTimeout(salvaT.current); salvaT.current = null; daSalvare.current = false;
+    /* se nel frattempo un altro dispositivo ha cambiato la trascrizione, unisco invece di sovrascrivere */
+    unisciRemoto();
+    const f = foto();
+    baseSegs.current = L.current.segs.map(g => ({...g}));
+    rif.current.onSalva(docId, f);
+  };
   const sporco = () => { daSalvare.current = true; if(!salvaT.current) salvaT.current = setTimeout(salvaOra, 5000); };
   const inFondo = () => { const b = boxRef.current; return !b || b.scrollHeight - b.scrollTop - b.clientHeight < 70; };
   useEffect(() => { if(scendi.current && boxRef.current){ boxRef.current.scrollTop = boxRef.current.scrollHeight; scendi.current = false; } });
@@ -8381,7 +8410,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
     clearTimeout(salvaT.current);
     /* salvo solo se qui è cambiato qualcosa: altrimenti rischierei di sovrascrivere con una copia vecchia
        la trascrizione fatta nel frattempo su un altro dispositivo */
-    if(stava || daSalvare.current) rif.current.onSalva(docId, foto());
+    if(stava || daSalvare.current){ unisciRemoto(); rif.current.onSalva(docId, foto()); }
   }, []);
   /* la trascrizione arrivata da un altro dispositivo: la mostro subito, se qui non sto ascoltando né modificando */
   useEffect(() => {
@@ -8391,6 +8420,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
     const sg = Array.isArray(z.segs) ? z.segs : (z.segs && typeof z.segs === 'object' ? Object.values(z.segs) : []);
     L.current = {segs: sg.filter(g => g && g.text).map(g => ({...g})), elapsed: z.elapsed || 0, notedUpTo: z.notedUpTo || 0,
       notes: z.notes ? lezNorm(z.notes) : null, inserito: z.inserito || null, sessione: z.sessione || null};
+    baseSegs.current = L.current.segs.map(g => ({...g}));
     undo.current = null; setAnnullabile(''); setSelez(null); ridisegna();
   }, [doc.lezione]);
   useEffect(() => {
@@ -9533,6 +9563,7 @@ function App(){
       const quotaImg = spazio.totale ? Math.round(spazio.immagini/spazio.totale*100) : 0;
       return (
         <div className="actions-wrap">
+          <button className="btn ghost sm mobile-back" style={{marginBottom:10}} onClick={()=>setMobileView('nav')}>← Indietro</button>
           <h1 style={{fontFamily:'var(--serif)',fontSize:30,margin:'0 0 4px'}}>Spazio</h1>
           <p style={{color:'var(--muted)',marginTop:0}}>Quanto stanno occupando i tuoi documenti sul database.</p>
 
@@ -9588,6 +9619,7 @@ function App(){
     if(selSez==='ATTIVITA'){
       return (
         <div className="actions-wrap">
+          <button className="btn ghost sm mobile-back" style={{marginBottom:10}} onClick={()=>setMobileView('nav')}>← Indietro</button>
           <h1 style={{fontFamily:'var(--serif)',fontSize:30,margin:'0 0 4px'}}>Attività aperte</h1>
           <p style={{color:'var(--muted)',marginTop:0}}>Tutto quello che è rimasto da fare, da tutte le riunioni.</p>
           {azioniAperte.length===0 && <div className="empty"><strong>Niente in sospeso</strong>Le attività che segni nelle riunioni compaiono qui.</div>}
