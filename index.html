@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "15 dic 2026 · trascrizione aggiornata su tutti i dispositivi";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "15 dic 2026 · comprimi registrazioni e copia selezione";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -857,8 +857,14 @@ body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .lez-live .t{color:var(--muted);font-variant-numeric:tabular-nums}
 .lez-imp{display:none}
 .lez-azzera{font-family:var(--sans,inherit);font-size:12.5px;margin-left:10px;vertical-align:middle;font-weight:400}
-.lez-sep{font-size:11px;color:var(--muted);padding:8px 6px 2px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;border-top:1px solid var(--line-soft,#eef1ee)}
+.lez-sep{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 6px 2px;border-top:1px solid var(--line-soft,#eef1ee)}
 .lez-sep:first-child{border-top:0;padding-top:2px}
+.lez-sep-t{border:0;background:none;padding:2px 0;font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;cursor:pointer}
+.lez-sep-t:hover{color:var(--ink,#1f2a24)}
+.lez-sep-i{font-size:11.5px;color:var(--muted)}
+.lez-sep.chiuso{padding-bottom:6px}
+.lez-gruppo{display:flex;align-items:center;gap:8px;margin:10px 0 6px}
+.lez-gruppo .lez-sep-t{font-size:11.5px}
 .lez-amsg{font-size:12.5px;color:var(--muted);margin:4px 0 8px}
 .lez-annulla{margin-top:6px;font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:center}
 .lez-parz{color:var(--muted);font-style:italic;padding:4px 6px 4px 58px}
@@ -7980,6 +7986,13 @@ function LezionePanel({doc, onSalva, onInserisci}){
   const [ultimo, setUltimo] = useState(-1);          // ultimo blocco toccato in selezione, per "dall'inizio" / "fino alla fine"
   const [modifica, setModifica] = useState(-1);      // blocco che si sta correggendo
   const [bozza, setBozza] = useState('');
+  /* registrazioni compresse (testo e audio), ricordate su questo dispositivo */
+  const [chiusi, setChiusi] = useState(() => { try{ const v = JSON.parse(leggiLS('quaderno:lezChiusi:' + doc.id, '{}')); return {tx: v.tx || [], au: v.au || []}; }catch(e){ return {tx: [], au: []}; } });
+  const giraGruppo = (dove, sid, forza) => setChiusi(c => {
+    const l = c[dove].includes(sid) ? (forza === true ? c[dove] : c[dove].filter(x => x !== sid)) : (forza === false ? c[dove] : c[dove].concat(sid));
+    const n = {...c, [dove]: l}; scriviLS('quaderno:lezChiusi:' + doc.id, JSON.stringify(n)); return n;
+  });
+  const tuttiGruppi = (dove, ids, chiudi) => setChiusi(c => { const n = {...c, [dove]: chiudi ? ids : []}; scriviLS('quaderno:lezChiusi:' + doc.id, JSON.stringify(n)); return n; });
   const [annullabile, setAnnullabile] = useState('');
   const undo = useRef(null);
   const [registra, setRegistra] = useState(() => AUDIO_OK && leggiLS('quaderno:lezAudio', '1') === '1');
@@ -8515,6 +8528,12 @@ function LezionePanel({doc, onSalva, onInserisci}){
     setUltimo(i);
   };
   const selezIntervallo = (da, a) => { const n = new Set(); for(let i = da; i <= a; i++) n.add(i); setSelez(n); };
+  const [copiato, setCopiato] = useState('');
+  const copiaSelezione = async () => {
+    const t = [...selez].sort((a, b) => a - b).map(i => L.current.segs[i]).filter(Boolean).map(g => g.text).join('\n');
+    const ok = await copiaTesto(t);
+    setCopiato(ok ? 'Copiato ✓' : 'Copia non riuscita'); setTimeout(() => setCopiato(''), 2500);
+  };
   const copiaTrascrizione = async () => {
     const ok = await copiaTesto(L.current.segs.map(lezRiga).join('\n'));
     setStato(ok ? 'Trascrizione copiata.' : 'Copia non riuscita.');
@@ -8544,6 +8563,9 @@ function LezionePanel({doc, onSalva, onInserisci}){
 
   const segs = L.current.segs, v = L.current.notes;
   const daFareAI = lezParole(segs.slice(L.current.notedUpTo));
+  const gruppiTx = [], statTx = {};
+  segs.forEach((g, i) => { const k = g.s || 'base'; if(!statTx[k]){ statTx[k] = {n: 0, p: 0, idx: []}; gruppiTx.push(k); } statTx[k].n++; statTx[k].p += lezParole([g]); statTx[k].idx.push(i); });
+  const txChiusi = gruppiTx.filter(k => chiusi.tx.includes(k));
   return (
     <div className="lez">
       <div className="sec-h"><h3>Ascolto</h3><div className="rule"></div>
@@ -8605,8 +8627,19 @@ function LezionePanel({doc, onSalva, onInserisci}){
             : 'La trascrizione compare qui mentre ascolti. Tieni Learnn e il Quaderno in due finestre affiancate, entrambe visibili, con l\'audio che esce dalle casse.'}</div>
         )}
         {segs.map((g, i) => (<React.Fragment key={i}>
-          {piuSess && (i === 0 || (segs[i - 1].s || 'base') !== (g.s || 'base')) && <div className="lez-sep">Registrazione {numSess(g.s)}</div>}
-          <div className={'lez-seg' + (g.mine ? ' mia' : '') + (g.star ? ' star' : '') + (selez && selez.has(i) ? ' selez' : '')}
+          {(i === 0 || (segs[i - 1].s || 'base') !== (g.s || 'base')) && (() => {
+            const k = g.s || 'base', st = statTx[k], ch = chiusi.tx.includes(k), tutti = selez && st.idx.every(j => selez.has(j));
+            return (
+              <div className={'lez-sep' + (ch ? ' chiuso' : '')}>
+                <button className="lez-sep-t" onClick={e => { e.stopPropagation(); giraGruppo('tx', k); }} title={ch ? 'Espandi' : 'Comprimi'}>
+                  {ch ? '▸' : '▾'} {piuSess ? 'Registrazione ' + numSess(k) : 'Trascrizione'}</button>
+                <span className="lez-sep-i">{st.n} {st.n === 1 ? 'blocco' : 'blocchi'} · {st.p} parole</span>
+                {selez && <button className="link-btn" onClick={e => { e.stopPropagation(); const n = new Set(selez); st.idx.forEach(j => tutti ? n.delete(j) : n.add(j)); setSelez(n); }}>
+                  {tutti ? 'Deseleziona il gruppo' : 'Seleziona il gruppo'}</button>}
+              </div>
+            );
+          })()}
+          {!chiusi.tx.includes(g.s || 'base') && (<div className={'lez-seg' + (g.mine ? ' mia' : '') + (g.star ? ' star' : '') + (selez && selez.has(i) ? ' selez' : '')}
             onClick={selez ? () => tocca(i) : undefined}>
             {!selez && clipDi(g) ? (
               <button className="tb" title="Ascolta da qui" onClick={e => { e.stopPropagation(); const c = clipDi(g); suona(c, g.t - c.t0 - 6); }}>▶ {fmtTempo(g.t)}</button>
@@ -8625,7 +8658,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
                   onClick={() => eliminaSegs(new Set([i]))}>✕</button>
               </span>
             )}
-          </div>
+          </div>)}
         </React.Fragment>))}
         {parziale && <div className="lez-parz">{parziale}</div>}
       </div>
@@ -8635,14 +8668,18 @@ function LezionePanel({doc, onSalva, onInserisci}){
             <span className="lez-info">{lezParole(segs)} parole · tocca un testo per correggerlo</span>
             <span className="spacer"></span>
             <button className="btn sm ghost" onClick={() => { setModifica(-1); setUltimo(-1); setSelez(new Set()); }} title="Scegli più blocchi da eliminare o unire">☐ Seleziona</button>
+            {txChiusi.length < gruppiTx.length
+              ? <button className="btn sm ghost" onClick={() => tuttiGruppi('tx', gruppiTx, true)} title="Comprimi il testo di tutte le registrazioni">⊟ Comprimi tutto</button>
+              : <button className="btn sm ghost" onClick={() => tuttiGruppi('tx', [], false)} title="Mostra il testo di tutte le registrazioni">⊞ Espandi tutto</button>}
             <button className="btn sm ghost" onClick={copiaTrascrizione}>⧉ Copia testo</button>
             {!ascolto && <button className="btn sm ghost danger" onClick={svuota}>Svuota</button>}
           </>) : (<>
-            <span className="lez-info">{selez.size ? selez.size + ' selezionati' : 'Tocca i blocchi da scegliere'}</span>
+            <span className="lez-info">{copiato || (selez.size ? selez.size + ' selezionati' : 'Tocca i blocchi da scegliere')}</span>
             <span className="spacer"></span>
             {ultimo >= 0 && <button className="btn sm ghost" onClick={() => selezIntervallo(0, ultimo)} title="Seleziona dall'inizio fino a questo blocco">↑ Dall'inizio</button>}
             {ultimo >= 0 && <button className="btn sm ghost" onClick={() => selezIntervallo(ultimo, segs.length - 1)} title="Seleziona da questo blocco fino alla fine">↓ Fino alla fine</button>}
             <button className="btn sm ghost" onClick={() => selezIntervallo(0, segs.length - 1)}>Tutti</button>
+            <button className="btn sm" disabled={!selez.size} onClick={copiaSelezione} title="Copia il testo dei blocchi selezionati">⧉ Copia</button>
             {selez.size > 1 && <button className="btn sm" onClick={() => unisciSegs(selez)}>Unisci</button>}
             <button className="btn sm danger" disabled={!selez.size} onClick={() => eliminaSegs(selez)}>Elimina{selez.size ? ' (' + selez.size + ')' : ''}</button>
             <button className="btn sm ghost" onClick={() => setSelez(null)}>Fine</button>
@@ -8682,11 +8719,24 @@ function LezionePanel({doc, onSalva, onInserisci}){
               <button className="btn sm ghost danger" onClick={() => nuovaParte(true)} title="Butta via quello registrato in questa parte e ricomincia da adesso">✕ Scarta</button>
             </div>
           )}
+          {piuSess && clips.length > 1 && (() => {
+            const ids = [...new Set(clips.map(c => c.sess || 'base'))], tutti = ids.every(x => chiusi.au.includes(x));
+            return ids.length > 1 && <div className="lez-strum" style={{marginTop:0, marginBottom:6}}><span className="spacer"></span>
+              <button className="btn sm ghost" onClick={() => tuttiGruppi('au', ids, !tutti)}>{tutti ? '⊞ Espandi tutto' : '⊟ Comprimi tutto'}</button></div>;
+          })()}
           {clips.map((c, k) => {
             const live = !!(audRef.current && audRef.current.blobId === c.blobId);
             const sel = play.id === c.id, pos = posDi(c), T = taglio && taglio.id === c.id ? taglio : null;
-            return (
-              <div key={c.id} className={'lez-parte' + (live ? ' live' : '')}>
+            const sid = c.sess || 'base', inizio = k === 0 || (clips[k - 1].sess || 'base') !== sid, chiuso = chiusi.au.includes(sid) && !live;
+            const stesse = clips.filter(x => (x.sess || 'base') === sid);
+            return (<React.Fragment key={c.id}>
+              {piuSess && inizio && (
+                <div className="lez-gruppo">
+                  <button className="lez-sep-t" onClick={() => giraGruppo('au', sid)} title={chiuso ? 'Espandi' : 'Comprimi'}>{chiuso ? '▸' : '▾'} Registrazione {numSess(sid)}</button>
+                  <span className="lez-sep-i">{stesse.length} {stesse.length === 1 ? 'parte' : 'parti'} · {fmtTempo(stesse.reduce((n, x) => n + x.a - x.da, 0))}</span>
+                </div>
+              )}
+              {!chiuso && <div className={'lez-parte' + (live ? ' live' : '')}>
                 <div className="lez-parte-r">
                   <button className="lez-play" onClick={() => sel && play.on ? pausaAudio() : suona(c, pos >= c.a - 0.3 ? c.da : pos)}
                     aria-label={sel && play.on ? 'Pausa' : 'Ascolta'}>{sel && play.on ? '❚❚' : '▶'}</button>
@@ -8718,8 +8768,8 @@ function LezionePanel({doc, onSalva, onInserisci}){
                     <div className="lez-info">Porta la barra dove vuoi tagliare e usa «Da qui» / «Fin qui». Il taglio non cancella nulla: puoi sempre riallargare inizio e fine. Per togliere un pezzo in mezzo: «Dividi qui» due volte, poi elimina la parte centrale.</div>
                   </div>
                 )}
-              </div>
-            );
+              </div>}
+            </React.Fragment>);
           })}
           {clips.length > 0 && (
             <div className="lez-strum">
