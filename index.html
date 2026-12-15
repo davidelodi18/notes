@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "15 dic 2026 · un tocco basta, indietro da Spazio, niente sovrascritture";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "15 dic 2026 · Invio sui titoli dei gruppi anche su iPhone";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -2079,6 +2079,22 @@ function RichText({value, onChange, placeholder, docKey}){
     emit(true);
     return true;
   };
+  /* su iPhone/iPad la tastiera a volte non manda il tasto Invio come "keydown" (testo predittivo):
+     arriva solo come "beforeinput". Lo intercetto lì, così Invio sui titoli dei gruppi fa la stessa cosa che sul computer. */
+  const invioDaTastieraTouch = useRef(null);
+  invioDaTastieraTouch.current = (e) => {
+    if(e.inputType !== 'insertParagraph') return;
+    const finto = {key: 'Enter', shiftKey: false, ctrlKey: false, metaKey: false, preventDefault: () => e.preventDefault()};
+    if(proteggiChiusi(finto)) return;
+    if(invioSulTitolo(finto)) return;
+    esciDalGruppo(finto);
+  };
+  useEffect(() => {
+    const el = ref.current; if(!el) return;
+    const bi = e => { try{ invioDaTastieraTouch.current && invioDaTastieraTouch.current(e); }catch(err){} };
+    el.addEventListener('beforeinput', bi);
+    return () => el.removeEventListener('beforeinput', bi);
+  }, []);
   const esciDalGruppo = (e) => {
     if(e.key !== 'Enter' || e.shiftKey) return false;
     const sel = window.getSelection();
