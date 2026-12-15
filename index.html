@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "15 dic 2026 · Invio sui titoli dei gruppi anche su iPhone";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "15 dic 2026 · ritrascrivi dall'audio (Whisper) e ascolto continuo su iPhone";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -869,6 +869,12 @@ body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .lez-sep.chiuso{padding-bottom:6px}
 .lez-gruppo{display:flex;align-items:center;gap:8px;margin:10px 0 6px}
 .lez-gruppo .lez-sep-t{font-size:11.5px}
+.lez-ritr{border:1px solid #cddbee;background:#f3f7fb;border-radius:10px;padding:10px 12px;margin:0 0 10px}
+.lez-ritr-t{font-weight:600;font-size:13.5px;margin-bottom:4px;color:#2b5d80}
+.lez-ritr-bar{height:6px;border-radius:4px;background:#dde6ef;overflow:hidden;margin:8px 0 6px}
+.lez-ritr-bar i{display:block;height:100%;background:#2b5d80;transition:width .3s}
+.lez-ritr-ant{font-size:12.5px;color:var(--ink-soft,#3b4a42);margin-top:6px;line-height:1.4}
+.lez-ritr-ant span{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:4px}
 .lez-amsg{font-size:12.5px;color:var(--muted);margin:4px 0 8px}
 .lez-annulla{margin-top:6px;font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:center}
 .lez-parz{color:var(--muted);font-style:italic;padding:4px 6px 4px 58px}
@@ -7855,6 +7861,102 @@ const audioScaricaFB = async blobId => {
 };
 const audioTogliFB = blobId => { fbDb.ref(ROOT + '/audioDati/' + blobId).remove().catch(() => {}); fbDb.ref(ROOT + '/audioFile/' + blobId).remove().catch(() => {}); };
 const fmtMB = b => (b / 1048576).toLocaleString('it-IT', {maximumFractionDigits: 1}) + ' MB';
+/* ── ritrascrivere dall'audio con Whisper (open source), direttamente nel browser: gratis, senza chiave.
+   Il modello si scarica la prima volta (da Hugging Face) e poi resta nella cache del dispositivo.
+   Lavora in un "worker", così la pagina non si blocca mentre trascrive. ── */
+const WHISPER_MODELLI = {
+  veloce: {id: 'Xenova/whisper-base', nome: 'Veloce', peso: 'circa 80 MB'},
+  precisa: {id: 'Xenova/whisper-small', nome: 'Precisa', peso: 'circa 250 MB'}
+};
+const WHISPER_LINGUA = l => ({it: 'italian', en: 'english', de: 'german', fr: 'french', es: 'spanish', pt: 'portuguese'})[String(l || 'it').slice(0, 2)] || 'italian';
+function whisperLavoro(){
+  let pipe = null, modello = null;
+  const SCARTA = /sottotitoli (creati|a cura|e revisione)|amara\.org|grazie (a tutti )?per (la visione|l'ascolto)|iscriviti al canale/i;
+  self.onmessage = async ev => {
+    const m = ev.data;
+    try{
+      const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.1');
+      T.env.allowLocalModels = false;
+      if(!pipe || modello !== m.modello){
+        pipe = null; modello = null;
+        const files = {};
+        pipe = await T.pipeline('automatic-speech-recognition', m.modello, {device: 'wasm', dtype: 'q8',
+          progress_callback: p => {
+            if(p && p.status === 'progress' && p.file){
+              files[p.file] = [p.loaded || 0, p.total || 0];
+              let l = 0, t = 0; Object.values(files).forEach(x => { l += x[0]; t += x[1]; });
+              self.postMessage({id: m.id, tipo: 'scarico', perc: t ? l / t : 0, mb: t / 1048576});
+            }
+          }});
+        modello = m.modello;
+      }
+      const SR = 16000, FIN = 28 * SR, a = m.audio, out = [];
+      /* le registrazioni dalle casse sono spesso molto basse: porto il volume a un livello normale */
+      let e0 = 0, n0 = 0; for(let i = 0; i < a.length; i += 8){ e0 += a[i] * a[i]; n0++; }
+      const rms0 = Math.sqrt(e0 / Math.max(1, n0)), gain = rms0 > 0 ? Math.min(40, Math.max(1, 0.05 / rms0)) : 1;
+      if(gain > 1.05) for(let i = 0; i < a.length; i++){ const v = a[i] * gain; a[i] = v > 0.95 || v < -0.95 ? Math.tanh(v) : v; }
+      const soglia = Math.max(0.0005, rms0 * gain * 0.2);
+      self.postMessage({id: m.id, tipo: 'avanzo', fatto: 0});
+      for(let s = 0; s < a.length; s += FIN){
+        const pezzo = a.subarray(s, Math.min(a.length, s + FIN));
+        let e = 0, n = 0; for(let i = 0; i < pezzo.length; i += 16){ e += pezzo[i] * pezzo[i]; n++; }
+        if(pezzo.length > SR && Math.sqrt(e / Math.max(1, n)) > soglia){   // i pezzi muti li salto: Whisper lì si inventa le frasi
+          const r = await pipe(pezzo, {language: m.lingua, task: 'transcribe', return_timestamps: true});
+          const ch = r && r.chunks && r.chunks.length ? r.chunks : [{timestamp: [0, pezzo.length / SR], text: r ? r.text : ''}];
+          ch.forEach(c => { const tx = String(c.text || '').trim(); if(tx && !SCARTA.test(tx)) out.push({t: s / SR + ((c.timestamp && c.timestamp[0]) || 0), text: tx}); });
+        }
+        self.postMessage({id: m.id, tipo: 'avanzo', fatto: Math.min(a.length, s + FIN) / a.length});
+      }
+      self.postMessage({id: m.id, tipo: 'fine', segs: out});
+    }catch(e){ self.postMessage({id: m.id, tipo: 'errore', msg: String((e && e.message) || e)}); }
+  };
+}
+let whisperW = null;
+const whisperWorker = () => whisperW || (whisperW = new Worker(URL.createObjectURL(new Blob(['(' + whisperLavoro.toString() + ')()'], {type: 'text/javascript'})), {type: 'module'}));
+const whisperFerma = () => { if(whisperW){ try{ whisperW.terminate(); }catch(e){} whisperW = null; } };
+const whisperTrascrivi = (audio, modello, lingua, onAvanzo) => new Promise((ok, ko) => {
+  let w; try{ w = whisperWorker(); }catch(e){ ko(new Error('questo browser non può avviare la trascrizione')); return; }
+  const id = uid();
+  const h = ev => {
+    const d = ev.data || {}; if(d.id !== id) return;
+    if(d.tipo === 'fine'){ w.removeEventListener('message', h); ok(d.segs || []); }
+    else if(d.tipo === 'errore'){ w.removeEventListener('message', h); ko(new Error(d.msg)); }
+    else onAvanzo(d);
+  };
+  w.addEventListener('message', h);
+  w.onerror = e => { w.removeEventListener('message', h); whisperW = null; ko(new Error((e && e.message) || 'errore nella trascrizione')); };
+  w.postMessage({id, audio, modello, lingua}, [audio.buffer]);
+});
+/* l'audio di una parte (da… a…) → mono a 16 kHz, come lo vuole Whisper */
+async function audio16k(blob, da, a){
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ac = new AC();
+  const ab = await blob.arrayBuffer();
+  const buf = await new Promise((ok, ko) => { const p = ac.decodeAudioData(ab, ok, ko); if(p && p.then) p.then(ok, ko); });
+  try{ ac.close(); }catch(e){}
+  const sr = 16000, src = buf.sampleRate;
+  const from = Math.max(0, Math.floor((da || 0) * src)), to = Math.min(buf.length, Math.floor((a || buf.duration) * src));
+  const n = Math.max(0, Math.floor((to - from) * sr / src));
+  const ch = []; for(let c = 0; c < buf.numberOfChannels; c++) ch.push(buf.getChannelData(c));
+  const out = new Float32Array(n);
+  for(let i = 0; i < n; i++){
+    const k0 = from + Math.floor(i * src / sr), k1 = Math.max(k0 + 1, from + Math.floor((i + 1) * src / sr));
+    let v = 0, m = 0;
+    for(const c of ch) for(let k = k0; k < k1 && k < to; k++){ v += c[k]; m++; }
+    out[i] = m ? v / m : 0;
+  }
+  return out;
+}
+/* le frasi di Whisper sono corte: le metto insieme in blocchi come quelli della trascrizione dal vivo */
+const whisperBlocchi = segs => {
+  const out = [];
+  segs.forEach(g => {
+    const u = out[out.length - 1];
+    if(u && u.s === g.s && g.t - u.t < 40 && u.text.length < 350) u.text += ' ' + g.text;
+    else out.push({...g});
+  });
+  return out;
+};
 const LEZ_LINGUE = [['it-IT','Italiano'],['en-US','English (US)'],['en-GB','English (UK)'],['de-DE','Deutsch'],['fr-FR','Français'],['es-ES','Español'],['pt-PT','Português']];
 const LEZ_VUOTA = () => ({segs:[], elapsed:0, notedUpTo:0, notes:null});
 const CLAUDE_KEY = 'quaderno:claudeKey';
@@ -8088,13 +8190,15 @@ function LezionePanel({doc, onSalva, onInserisci}){
      riavviare il microfono di continuo (soprattutto su iPhone) blocca la pagina e i tasti. ── */
   const avviaRic = () => {
     const rec = new SR_CLASSE();
-    rec.lang = rif.current.lingua || 'it-IT'; rec.continuous = !LEZ_IOS; rec.interimResults = true; rec.maxAlternatives = 1;
+    rec.lang = rif.current.lingua || 'it-IT'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+    rec._fatti = 0;   // risultati definitivi già presi: su iPhone in ascolto continuo a volte tornano ripetuti
     rec.onresult = e => {
       rec._ok = true; vuoti.current = 0;
       let p = '';
       for(let i = e.resultIndex; i < e.results.length; i++){
         const x = e.results[i];
-        if(x.isFinal) aggiungi(x[0].transcript); else p += x[0].transcript;
+        if(x.isFinal){ if(i >= rec._fatti){ aggiungi(x[0].transcript); rec._fatti = i + 1; } }
+        else p += x[0].transcript;
       }
       if(p) scendi.current = inFondo();
       parzRef.current = p; setParziale(p);
@@ -8120,7 +8224,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
       const ora = Date.now();
       riavvii.current = riavvii.current.filter(x => ora - x < 15000); riavvii.current.push(ora);
       if(riavvii.current.length > 8){ arrendiSR('Il riconoscimento vocale si interrompe di continuo: premi di nuovo il microfono per riprovare.'); return; }
-      const attesa = rec._ok ? (LEZ_IOS ? 400 : 250) : Math.min(8000, 1000 * Math.pow(2, Math.min(vuoti.current - 1, 3)));
+      const attesa = rec._ok ? 250 : Math.min(8000, 1000 * Math.pow(2, Math.min(vuoti.current - 1, 3)));
       setTimeout(() => { if(want.current && recRef.current === rec) avviaRic(); }, attesa);
     };
     recRef.current = rec;
@@ -8575,6 +8679,52 @@ function LezionePanel({doc, onSalva, onInserisci}){
   };
   const selezIntervallo = (da, a) => { const n = new Set(); for(let i = da; i <= a; i++) n.add(i); setSelez(n); };
   const [copiato, setCopiato] = useState('');
+  /* ── ritrascrivere una registrazione dall'audio ── */
+  const [ritr, setRitr] = useState(null);   // {sess, fase: scelta|prep|scarico|trascrivo|pronto|errore, …}
+  const ritrGen = useRef(null);
+  useEffect(() => () => { if(ritrGen.current){ ritrGen.current = null; whisperFerma(); } }, []);
+  const ritrascrivi = async (sess, chiave) => {
+    const M = WHISPER_MODELLI[chiave]; if(!M) return;
+    const parti = clipsRef.current.filter(c => (c.sess || 'base') === sess);
+    if(!parti.length) return;
+    const gen = uid(); ritrGen.current = gen;
+    const vivo = () => ritrGen.current === gen;
+    setRitr({sess, fase: 'prep', perc: 0, testo: 'Preparo l\'audio…', modello: chiave});
+    try{
+      const nuovi = [];
+      for(let i = 0; i < parti.length; i++){
+        const c = parti[i], di = parti.length > 1 ? ' (parte ' + (i + 1) + ' di ' + parti.length + ')' : '';
+        setRitr(r => r && {...r, fase: 'prep', testo: 'Preparo l\'audio' + di + '…'});
+        const b = await prendiBlob(c.blobId); if(!vivo()) return;
+        if(!b) throw new Error('l\'audio di questa parte non si trova');
+        let au;
+        try{ au = await audio16k(b, c.da, c.a); }catch(e){ throw new Error('questo dispositivo non riesce a leggere il file audio' + (/webm/.test(c.mime || '') && LEZ_IOS ? ' (registrato sul computer: prova dal computer)' : '')); }
+        if(!vivo()) return;
+        const segs = await whisperTrascrivi(au, M.id, WHISPER_LINGUA(rif.current.lingua), d => {
+          if(!vivo()) return;
+          if(d.tipo === 'scarico') setRitr(r => r && {...r, fase: 'scarico', perc: d.perc, testo: 'Scarico il modello (solo la prima volta)' + (d.mb ? ' · ' + Math.round(d.mb) + ' MB' : '') + '…'});
+          else if(d.tipo === 'avanzo') setRitr(r => r && {...r, fase: 'trascrivo', perc: (i + d.fatto) / parti.length, testo: 'Trascrivo' + di + '…'});
+        });
+        if(!vivo()) return;
+        segs.forEach(g => nuovi.push({t: Math.round(c.t0 + c.da + g.t), text: g.text, closed: true, ...(sess !== 'base' ? {s: sess} : {})}));
+      }
+      ritrGen.current = null;
+      setRitr({sess, fase: 'pronto', segs: whisperBlocchi(nuovi), modello: chiave});
+    }catch(e){
+      if(!vivo()) return;
+      ritrGen.current = null;
+      setRitr({sess, fase: 'errore', testo: 'Non sono riuscito a ritrascrivere: ' + ((e && e.message) || 'errore') + '.'});
+    }
+  };
+  const fermaRitr = () => { ritrGen.current = null; whisperFerma(); setRitr(null); };
+  const applicaRitr = () => {
+    const R = ritr; if(!R || !R.segs) return;
+    const tutti = L.current.segs.filter(g => (g.s || 'base') !== R.sess).concat(R.segs);
+    const ord = g => sessChiave(g.s);
+    const nuovi = tutti.map((g, i) => [g, i]).sort((a, b) => ord(a[0]) < ord(b[0]) ? -1 : ord(a[0]) > ord(b[0]) ? 1 : (a[0].t - b[0].t) || (a[1] - b[1])).map(x => x[0]);
+    cambiaSegs(nuovi, L.current.notedUpTo, 'Trascrizione rifatta dall\'audio (' + R.segs.length + ' blocchi).');
+    setRitr(null);
+  };
   const copiaSelezione = async () => {
     const t = [...selez].sort((a, b) => a - b).map(i => L.current.segs[i]).filter(Boolean).map(g => g.text).join('\n');
     const ok = await copiaTesto(t);
@@ -8765,6 +8915,45 @@ function LezionePanel({doc, onSalva, onInserisci}){
         <div className="lez-audio">
           <div className="sec-h"><h3>Registrazione</h3><div className="rule"></div></div>
           {aMsg && <div className="lez-amsg">{aMsg}</div>}
+          {ritr && (() => {
+            const nome = piuSess ? 'Registrazione ' + numSess(ritr.sess) : 'la registrazione';
+            const lavora = ritr.fase === 'prep' || ritr.fase === 'scarico' || ritr.fase === 'trascrivo';
+            return (
+              <div className="lez-ritr">
+                <div className="lez-ritr-t">✎ Ritrascrivi {nome} dall'audio</div>
+                {ritr.fase === 'scelta' && <>
+                  <div className="lez-info">Usa Whisper, un riconoscimento vocale open source molto più preciso di quello del telefono. Gira qui nel browser: gratis, senza chiave. Il modello si scarica la prima volta e poi resta su questo dispositivo. È lento: meglio farlo dal computer.</div>
+                  <div className="lez-azioni" style={{marginTop:8}}>
+                    {Object.entries(WHISPER_MODELLI).map(([k, M]) => (
+                      <button key={k} className={'btn sm' + ((k === 'precisa') !== LEZ_IOS ? ' primary' : '')} onClick={() => ritrascrivi(ritr.sess, k)}>{M.nome} · {M.peso}</button>
+                    ))}
+                    <button className="btn sm ghost" onClick={() => setRitr(null)}>Annulla</button>
+                  </div>
+                </>}
+                {lavora && <>
+                  <div className="lez-ritr-bar"><i style={{width: Math.round((ritr.perc || 0) * 100) + '%'}}></i></div>
+                  <div className="lez-azioni" style={{alignItems:'center'}}>
+                    <span className="lez-info">{ritr.testo} {ritr.fase !== 'prep' ? Math.round((ritr.perc || 0) * 100) + '%' : ''}</span>
+                    <span className="spacer" style={{flex:1}}></span>
+                    <button className="btn sm ghost" onClick={fermaRitr}>Ferma</button>
+                  </div>
+                  <div className="lez-info">Tieni aperta questa pagina finché non ha finito.</div>
+                </>}
+                {ritr.fase === 'pronto' && <>
+                  <div className="lez-info">Pronta: {ritr.segs.length} blocchi · {lezParole(ritr.segs)} parole. Se la sostituisci, la trascrizione attuale di {nome} viene rimpiazzata (subito dopo puoi premere «↶ Annulla»).</div>
+                  {ritr.segs.slice(0, 2).map((g, i) => <div key={i} className="lez-ritr-ant"><span>{fmtTempo(g.t)}</span> {g.text.length > 220 ? g.text.slice(0, 220) + '…' : g.text}</div>)}
+                  <div className="lez-azioni" style={{marginTop:8}}>
+                    <button className="btn sm primary" disabled={!ritr.segs.length || ascolto} onClick={applicaRitr}>Sostituisci la trascrizione</button>
+                    <button className="btn sm ghost" onClick={() => setRitr(null)}>Scarta</button>
+                  </div>
+                </>}
+                {ritr.fase === 'errore' && <>
+                  <div className="lez-info" style={{color:'var(--red)'}}>{ritr.testo}</div>
+                  <div className="lez-azioni" style={{marginTop:8}}><button className="btn sm ghost" onClick={() => setRitr(null)}>Chiudi</button></div>
+                </>}
+              </div>
+            );
+          })()}
           {!clips.length && !audioOn && <div className="lez-amsg">{registra
             ? 'Ancora nessuna registrazione: premi il microfono e l\'audio comparirà qui, diviso in parti (una per ogni avvio e pausa).'
             : 'Spunta «Registra audio» qui sopra e premi il microfono: l\'audio comparirà qui.'}</div>}
@@ -8791,6 +8980,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
               {piuSess && inizio && (
                 <div className="lez-gruppo">
                   <button className="lez-sep-t" onClick={() => giraGruppo('au', sid)} title={chiuso ? 'Espandi' : 'Comprimi'}>{chiuso ? '▸' : '▾'} Registrazione {numSess(sid)}</button>
+                  {!ritr && !(audRef.current && audRef.current.sess === sid) && <button className="link-btn" onClick={() => setRitr({sess: sid, fase: 'scelta'})} title="Rifà la trascrizione di questa registrazione partendo dall'audio, con Whisper">✎ Ritrascrivi</button>}
                   <span className="lez-sep-i">{stesse.length} {stesse.length === 1 ? 'parte' : 'parti'} · {fmtTempo(stesse.reduce((n, x) => n + x.a - x.da, 0))}</span>
                 </div>
               )}
@@ -8833,6 +9023,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
             <div className="lez-strum">
               <span className="lez-info">{fmtTempo(clips.reduce((n, c) => n + c.a - c.da, 0))} · {fmtMB([...new Map(clips.map(c => [c.blobId, c.blobSize || 0])).values()].reduce((n, x) => n + x, 0))} · {remoti !== null ? '☁ su Firebase, la senti da tutti i tuoi dispositivi' : 'solo su questo dispositivo'}{remoti !== null && clips.some(c => !c.caricato) ? ' (alcune parti ancora da caricare)' : ''}</span>
               <span className="spacer"></span>
+              {!piuSess && !ritr && !audioOn && <button className="btn sm ghost" onClick={() => setRitr({sess: clips[0].sess || 'base', fase: 'scelta'})} title="Rifà la trascrizione partendo dall'audio, con Whisper">✎ Ritrascrivi dall'audio</button>}
               {!audioOn && <button className="btn sm ghost danger" onClick={eliminaTutto}>Elimina tutta la registrazione</button>}
             </div>
           )}
