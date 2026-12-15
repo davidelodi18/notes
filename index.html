@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "15 dic 2026 · comprimi registrazioni e copia selezione";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "15 dic 2026 · conferma prima di eliminare più blocchi";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -8566,6 +8566,17 @@ function LezionePanel({doc, onSalva, onInserisci}){
   const gruppiTx = [], statTx = {};
   segs.forEach((g, i) => { const k = g.s || 'base'; if(!statTx[k]){ statTx[k] = {n: 0, p: 0, idx: []}; gruppiTx.push(k); } statTx[k].n++; statTx[k].p += lezParole([g]); statTx[k].idx.push(i); });
   const txChiusi = gruppiTx.filter(k => chiusi.tx.includes(k));
+  /* quanti blocchi selezionati per registrazione: si vedono anche quelli fuori schermo o in un gruppo compresso */
+  const selPer = selez ? gruppiTx.map(k => [k, statTx[k].idx.filter(j => selez.has(j)).length]).filter(x => x[1]) : [];
+  const nomeGr = k => piuSess ? 'Registrazione ' + numSess(k) : 'Trascrizione';
+  const eliminaSelezione = () => {
+    if(!selez || !selez.size) return;
+    if(selez.size > 3 || selPer.length > 1){
+      const righe = selPer.map(([k, n]) => '• ' + nomeGr(k) + ': ' + n + (n === 1 ? ' blocco' : ' blocchi') + (n === statTx[k].n ? ' (tutta)' : '')).join('\n');
+      if(!confirm('Eliminare ' + selez.size + ' blocchi?\n' + righe + '\n\nSubito dopo puoi ancora premere «↶ Annulla».')) return;
+    }
+    eliminaSegs(selez);
+  };
   return (
     <div className="lez">
       <div className="sec-h"><h3>Ascolto</h3><div className="rule"></div>
@@ -8674,14 +8685,15 @@ function LezionePanel({doc, onSalva, onInserisci}){
             <button className="btn sm ghost" onClick={copiaTrascrizione}>⧉ Copia testo</button>
             {!ascolto && <button className="btn sm ghost danger" onClick={svuota}>Svuota</button>}
           </>) : (<>
-            <span className="lez-info">{copiato || (selez.size ? selez.size + ' selezionati' : 'Tocca i blocchi da scegliere')}</span>
+            <span className="lez-info">{copiato || (selez.size ? selez.size + ' selezionati' + (selPer.length > 1 || (piuSess && selPer.length) ? ': ' + selPer.map(([k, n]) => nomeGr(k).replace('Registrazione ', 'Reg. ') + ' ' + n).join(' · ') : '') : 'Tocca i blocchi da scegliere')}</span>
             <span className="spacer"></span>
             {ultimo >= 0 && <button className="btn sm ghost" onClick={() => selezIntervallo(0, ultimo)} title="Seleziona dall'inizio fino a questo blocco">↑ Dall'inizio</button>}
             {ultimo >= 0 && <button className="btn sm ghost" onClick={() => selezIntervallo(ultimo, segs.length - 1)} title="Seleziona da questo blocco fino alla fine">↓ Fino alla fine</button>}
             <button className="btn sm ghost" onClick={() => selezIntervallo(0, segs.length - 1)}>Tutti</button>
+            {selez.size > 0 && <button className="btn sm ghost" onClick={() => setSelez(new Set())} title="Togli la selezione da tutti i blocchi">Nessuno</button>}
             <button className="btn sm" disabled={!selez.size} onClick={copiaSelezione} title="Copia il testo dei blocchi selezionati">⧉ Copia</button>
             {selez.size > 1 && <button className="btn sm" onClick={() => unisciSegs(selez)}>Unisci</button>}
-            <button className="btn sm danger" disabled={!selez.size} onClick={() => eliminaSegs(selez)}>Elimina{selez.size ? ' (' + selez.size + ')' : ''}</button>
+            <button className="btn sm danger" disabled={!selez.size} onClick={eliminaSelezione}>Elimina{selez.size ? ' (' + selez.size + ')' : ''}</button>
             <button className="btn sm ghost" onClick={() => setSelez(null)}>Fine</button>
           </>)}
         </div>
