@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "16 dic 2026 · Whisper: meno ripetizioni, meno memoria su iPhone";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "16 dic 2026 · registra l'audio di una scheda";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -7755,6 +7755,8 @@ const LEZ_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platfor
    scaricano un file solo quando serve (▶ o ⬇).
    Ogni avvio→pausa è una "parte"; tagli e divisioni non cancellano nulla: cambiano solo inizio e fine della parte. ── */
 const AUDIO_OK = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.indexedDB);
+/* sul computer (Chrome, Edge) si può registrare direttamente il suono di una scheda: audio pulito, senza passare dalle casse */
+const TAB_OK = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) && !LEZ_IOS && !/Android|Mobi/i.test(navigator.userAgent);
 const AUDIO_MIME = (() => {
   if(!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
   for(const m of ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']){ try{ if(MediaRecorder.isTypeSupported(m)) return m; }catch(e){} }
@@ -8146,6 +8148,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
   const [annullabile, setAnnullabile] = useState('');
   const undo = useRef(null);
   const [registra, setRegistra] = useState(() => AUDIO_OK && leggiLS('quaderno:lezAudio', '1') === '1');
+  const [fonte, setFonte] = useState(() => TAB_OK && leggiLS('quaderno:lezFonte', 'mic') === 'scheda' ? 'scheda' : 'mic');
   const [locali, setLocali] = useState([]);                   // parti salvate su questo dispositivo
   const [remoti, setRemoti] = useState(null);                 // parti su Firebase (null = Firebase non disponibile)
   const remotiRef = useRef(null); remotiRef.current = remoti;
@@ -8167,7 +8170,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
   const ultimoAuto = useRef(0), riavvii = useRef([]), boxRef = useRef(null), scendi = useRef(false), busyRef = useRef(false);
   const vuoti = useRef(0), parzRef = useRef(''), ultimoVivo = useRef(0), interrompiRef = useRef(() => {});
   const rif = useRef({}); // valori sempre aggiornati, per i timer e il riconoscimento vocale
-  rif.current = {onSalva, onInserisci, auto, chiave, modello, lingua, ctx: {titolo: doc.titolo, obiettivo: doc.obiettivo}};
+  rif.current = {onSalva, onInserisci, auto, chiave, modello, lingua, fonte, ctx: {titolo: doc.titolo, obiettivo: doc.obiettivo}};
 
   const trascorso = () => L.current.elapsed + (tStart.current ? (Date.now() - tStart.current) / 1000 : 0);
   const foto = () => JSON.parse(JSON.stringify({segs: L.current.segs, elapsed: Math.round(trascorso()),
@@ -8337,7 +8340,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
     return b;
   };
   const salvaAudio = async (A, fine) => {
-    if(fine){ clearInterval(A.timer); if(!A.tieniStream){ try{ A.stream && A.stream.getTracks().forEach(t => t.stop()); }catch(e){} } }
+    if(fine){ clearInterval(A.timer); if(!A.tieniStream){ try{ A.stream && A.stream.getTracks().forEach(t => t.stop()); }catch(e){} try{ A.cattura && A.cattura.getTracks().forEach(t => t.stop()); }catch(e){} } }
     if(A.scarta){ if(fine){ chiudendo.current.delete(A.blobId); audioTogli([A.clipId], [A.blobId]).then(ricaricaAudio); } return; }
     if(!A.chunks.length){ if(fine){ chiudendo.current.delete(A.blobId); ricaricaAudio(); } return; }
     const blob = new Blob(A.chunks, {type: A.mime});
@@ -8353,8 +8356,19 @@ function LezionePanel({doc, onSalva, onInserisci}){
     const A = {chunks: [], blobId: uid(), clipId: uid(), creato: nowISO()};
     audRef.current = A;
     try{
-      const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: true}});
-      if(audRef.current !== A){ stream.getTracks().forEach(t => t.stop()); return; }   // fermato mentre chiedeva il permesso
+      let stream;
+      if(rif.current.fonte === 'scheda' && TAB_OK){
+        /* il suono di una scheda: Chrome chiede quale scheda e di spuntare «Condividi anche l'audio» */
+        const cat = await navigator.mediaDevices.getDisplayMedia({video: true, audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false},
+          systemAudio: 'include', selfBrowserSurface: 'exclude', preferCurrentTab: false});
+        const at = cat.getAudioTracks();
+        if(!at.length){ cat.getTracks().forEach(t => t.stop()); throw Object.assign(new Error('senza audio'), {name: 'SenzaAudio'}); }
+        cat.getVideoTracks().forEach(t => { t.enabled = false; });   // il video non serve: lo tengo spento
+        stream = new MediaStream(at); A.cattura = cat;
+      } else {
+        stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: true}});
+      }
+      if(audRef.current !== A){ stream.getTracks().forEach(t => t.stop()); if(A.cattura) A.cattura.getTracks().forEach(t => t.stop()); return; }   // fermato mentre chiedeva il permesso
       stream.getAudioTracks().forEach(t => { t.onended = () => { if(audRef.current && audRef.current.stream === stream) interrompiRef.current(); }; });
       avviaRegistratore(A, stream);
       setAudioOn(true); setAMsg('');
@@ -8363,6 +8377,13 @@ function LezionePanel({doc, onSalva, onInserisci}){
       if(audRef.current === A) audRef.current = null;
       setAudioOn(false);
       const negato = e && e.name === 'NotAllowedError';
+      if(rif.current.fonte === 'scheda' && TAB_OK){
+        const t2 = e && e.name === 'SenzaAudio'
+          ? 'Hai condiviso la scheda senza l\'audio: ripeti e, nella finestra di Chrome, spunta «Condividi anche l\'audio della scheda».'
+          : negato ? 'Condivisione della scheda annullata: niente registrazione audio.' : 'Non riesco a registrare l\'audio della scheda.';
+        if(SR_CLASSE && want.current) setMsg(t2 + ' Intanto continuo con la sola trascrizione.'); else ferma(t2);
+        return;
+      }
       const testo = 'Non riesco a registrare l\'audio (' + (negato ? 'permesso del microfono negato' : 'microfono non disponibile') + ').' +
         (negato ? (LEZ_IOS ? ' Su iPhone: Impostazioni › App › Safari › Microfono → «Chiedi» o «Consenti»; se il Quaderno è aperto dall\'icona nella Home, chiudilo del tutto, riaprilo e alla richiesta del microfono premi «Consenti».'
                            : ' Consenti il microfono dal lucchetto accanto all\'indirizzo e riprova.') : '');
@@ -8397,6 +8418,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
     const B = {chunks: [], blobId: uid(), clipId: uid(), creato: nowISO()};
     audRef.current = B;
     try{ A.rec.stop(); }catch(e){ salvaAudio(A, true); }
+    B.cattura = A.cattura;
     try{ avviaRegistratore(B, A.stream); }catch(e){ audRef.current = null; setAudioOn(false); setAMsg('Non riesco a ripartire con la registrazione: premi pausa e poi di nuovo il microfono.'); }
     setAMsg(scarta ? 'Parte scartata: registro da adesso.' : 'Parte chiusa: ora puoi tagliarla, scaricarla o eliminarla. La registrazione continua.');
   };
@@ -8423,7 +8445,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
     audRef.current = null; setAudioOn(false);
     if(!A.fine) A.fine = Date.now();
     if(A.rec && A.rec.state !== 'inactive'){ chiudendo.current.add(A.blobId); try{ A.rec.stop(); }catch(e){ salvaAudio(A, true); } }
-    else { clearInterval(A.timer); try{ A.stream && A.stream.getTracks().forEach(t => t.stop()); }catch(e){} }
+    else { clearInterval(A.timer); try{ A.stream && A.stream.getTracks().forEach(t => t.stop()); }catch(e){} try{ A.cattura && A.cattura.getTracks().forEach(t => t.stop()); }catch(e){} }
   };
   /* ── ascolto della registrazione ── */
   const urlDi = blobId => urlRef.current[blobId] ? Promise.resolve(urlRef.current[blobId])
@@ -8829,6 +8851,11 @@ function LezionePanel({doc, onSalva, onInserisci}){
           <input type="checkbox" checked={registra} disabled={ascolto}
             onChange={e => { setRegistra(e.target.checked); scriviLS('quaderno:lezAudio', e.target.checked ? '1' : '0'); }}/> Registra audio
         </label>}
+        {AUDIO_OK && TAB_OK && registra && <label className="lez-auto" title="Da dove prendere l'audio da registrare">
+          <select value={fonte} disabled={ascolto} onChange={e => { setFonte(e.target.value); scriviLS('quaderno:lezFonte', e.target.value); }}>
+            <option value="mic">dal microfono</option><option value="scheda">da una scheda del browser</option>
+          </select>
+        </label>}
         <label className="lez-auto">Lingua
           <select value={lingua} disabled={ascolto} title={ascolto ? 'Metti in pausa per cambiare lingua' : 'Lingua in cui parla la lezione'}
             onChange={e => { setLingua(e.target.value); scriviLS('quaderno:lezLingua', e.target.value); }}>
@@ -8841,6 +8868,9 @@ function LezionePanel({doc, onSalva, onInserisci}){
           </select>
         </label>}
       </div>
+      {AUDIO_OK && TAB_OK && registra && fonte === 'scheda' && !ascolto && (
+        <div className="lez-amsg" style={{marginTop:6}}>Audio dalla scheda: quando premi il microfono, Chrome ti chiede cosa condividere. Scegli la scheda della lezione (es. Learnn) e spunta <b>«Condividi anche l'audio della scheda»</b>. L'audio registrato sarà pulito: poi usa «✎ Ritrascrivi» per una trascrizione precisa. La trascrizione dal vivo continua a usare il microfono.</div>
+      )}
       {msg && <div className="lez-msg">{msg}</div>}
 
       <div className={'lez-tx' + (selez ? ' sel' : '')} ref={boxRef}>
