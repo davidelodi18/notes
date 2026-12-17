@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "16 dic 2026 · registra l'audio di una scheda";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "17 dic 2026 · sezioni da comprimere ed espandere";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -292,6 +292,11 @@ body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .sec-h{display:flex;align-items:center;gap:10px;margin:26px 0 10px}
 .sec-h h3{font-family:var(--serif);font-size:19px;font-weight:600;margin:0}
 .sec-h .rule{flex:1;height:1px;background:var(--line-soft)}
+.sec-tog{display:flex;align-items:center;gap:7px;border:0;background:none;padding:0;cursor:pointer;color:inherit;text-align:left}
+.sec-tog .fr{font-size:11px;color:var(--muted);width:11px;flex:none;transition:transform .15s}
+.sec-tog:hover .fr{color:var(--accent)}
+.sec-h.chiusa{margin-bottom:4px}
+.sec-h .nasc{font-size:12px;color:var(--muted);white-space:nowrap}
 .sec-h .odg-btn{border:1px solid var(--line);background:var(--paper);border-radius:5px;padding:3px 9px;font-size:12.5px;color:var(--accent);cursor:pointer;white-space:nowrap}
 .row{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line-soft)}
 .row:last-of-type{border-bottom:0}
@@ -8147,6 +8152,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
   const tuttiGruppi = (dove, ids, chiudi) => setChiusi(c => { const n = {...c, [dove]: chiudi ? ids : []}; scriviLS('quaderno:lezChiusi:' + doc.id, JSON.stringify(n)); return n; });
   const [annullabile, setAnnullabile] = useState('');
   const undo = useRef(null);
+  const [secChiusaL, giraSecL] = useSezChiuse(doc.id);
   const [registra, setRegistra] = useState(() => AUDIO_OK && leggiLS('quaderno:lezAudio', '1') === '1');
   const [fonte, setFonte] = useState(() => TAB_OK && leggiLS('quaderno:lezFonte', 'mic') === 'scheda' ? 'scheda' : 'mic');
   const [locali, setLocali] = useState([]);                   // parti salvate su questo dispositivo
@@ -8811,11 +8817,16 @@ function LezionePanel({doc, onSalva, onInserisci}){
     }
     eliminaSegs(selez);
   };
+  const nascondi = k => ({display: secChiusaL(k) ? 'none' : undefined});
   return (
     <div className="lez">
-      <div className="sec-h"><h3>Ascolto</h3><div className="rule"></div>
-        <button className="link-btn" onClick={() => { setImpost(o => !o); setBozzaModello(modello); }}>{chiave ? '⚙ Claude' : '⚙ Appunti automatici (a pagamento)'}</button>
+      <div className={'sec-h' + (secChiusaL('ascolto') ? ' chiusa' : '')}>
+        <TitoloSez titolo="Ascolto" chiusa={secChiusaL('ascolto')} onGira={() => giraSecL('ascolto')}
+          nascosto={ascolto ? '● in ascolto' : segs.length ? segs.length + ' blocchi di trascrizione' : ''}/>
+        <div className="rule"></div>
+        {!secChiusaL('ascolto') && <button className="link-btn" onClick={() => { setImpost(o => !o); setBozzaModello(modello); }}>{chiave ? '⚙ Claude' : '⚙ Appunti automatici (a pagamento)'}</button>}
       </div>
+      <div style={nascondi('ascolto')}>
 
       {impost && (
         <div className="lez-impost">
@@ -8956,10 +8967,15 @@ function LezionePanel({doc, onSalva, onInserisci}){
           <button className="btn sm" onClick={aggiungiIncollato}>Aggiungi alla trascrizione</button>
         </div>
       </details>
+      </div>
 
       {AUDIO_OK && (
         <div className="lez-audio">
-          <div className="sec-h"><h3>Registrazione</h3><div className="rule"></div></div>
+          <div className={'sec-h' + (secChiusaL('registrazione') ? ' chiusa' : '')}>
+            <TitoloSez titolo="Registrazione" chiusa={secChiusaL('registrazione')} onGira={() => giraSecL('registrazione')}
+              nascosto={audioOn ? '● in registrazione' : clips.length ? clips.length + (clips.length === 1 ? ' parte' : ' parti') : ''}/>
+            <div className="rule"></div></div>
+          <div style={nascondi('registrazione')}>
           {aMsg && <div className="lez-amsg">{aMsg}</div>}
           {ritr && (() => {
             const nome = piuSess ? 'Registrazione ' + numSess(ritr.sess) : 'la registrazione';
@@ -9078,10 +9094,12 @@ function LezionePanel({doc, onSalva, onInserisci}){
             <label className="btn sm ghost" title="Aggiungi un audio registrato altrove (memo vocali, mp3, m4a, wav…)">⤒ Importa un audio
               <input type="file" className="lez-imp" accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg,.aac" multiple onChange={e => { importaAudio(e.target.files); e.target.value = ''; }}/></label>
           </div>
+          </div>
         </div>
       )}
 
-      <div className="sec-h"><h3>Appunti di Claude</h3><div className="rule"></div></div>
+      <div className={'sec-h' + (secChiusaL('claude') ? ' chiusa' : '')}><TitoloSez titolo="Appunti di Claude" chiusa={secChiusaL('claude')} onGira={() => giraSecL('claude')}/><div className="rule"></div></div>
+      <div style={nascondi('claude')}>
       {!chiave ? (<>
       <div className="lez-azioni">
         <button className="btn sm primary" disabled={!segs.length} onClick={copiaPerClaude} title="Copia richiesta e trascrizione, da incollare in una chat con Claude">⧉ Copia per Claude</button>
@@ -9109,8 +9127,32 @@ function LezionePanel({doc, onSalva, onInserisci}){
       ) : (
         !stato && chiave && <div className="lez-vuoto" style={{padding:'8px 0'}}>Mentre ascolti, Claude aggiorna gli appunti da solo ogni pochi minuti. A fine lezione premi "Appunti finali", poi "Metti nel documento".</div>
       )}
+      </div>
     </div>
   );
+}
+
+/* sezioni del documento compresse (Ordine del giorno, Attività, Appunti…): ricordate su questo dispositivo, documento per documento */
+function useSezChiuse(docId){
+  const leggiTutte = () => { try{ return JSON.parse(localStorage.getItem('quaderno:secChiuse') || '{}') || {}; }catch(e){ return {}; } };
+  const [ch, setCh] = useState(() => leggiTutte()[docId] || []);
+  useEffect(() => { setCh(leggiTutte()[docId] || []); }, [docId]);
+  const gira = k => {
+    const tutte = leggiTutte(), l = tutte[docId] || [];
+    const n = l.includes(k) ? l.filter(x => x !== k) : l.concat(k);
+    if(n.length) tutte[docId] = n; else delete tutte[docId];
+    try{ localStorage.setItem('quaderno:secChiuse', JSON.stringify(tutte)); }catch(e){}
+    setCh(n);
+  };
+  return [k => ch.includes(k), gira];
+}
+/* titolo di sezione che si comprime: ▾ aperta, ▸ chiusa */
+function TitoloSez({titolo, chiusa, onGira, nascosto}){
+  return (<>
+    <button className="sec-tog" onClick={onGira} title={chiusa ? 'Espandi la sezione' : 'Comprimi la sezione'} aria-expanded={!chiusa}>
+      <span className="fr">{chiusa ? '▸' : '▾'}</span><h3>{titolo}</h3></button>
+    {chiusa && nascosto ? <span className="nasc">{nascosto}</span> : null}
+  </>);
 }
 
 /* ═══════════ app ═══════════ */
@@ -9191,6 +9233,7 @@ function App(){
   }, [mobileView, selDoc, selSez, documenti, pronto]);
   const [menuOpen,setMenuOpen] = useState(false);
   const [pdfBusy,setPdfBusy] = useState(false);
+  const [secChiusa, giraSec] = useSezChiuse(selDoc || '');
   const [focusId,setFocusId] = useState(null);
   const [fmt,setFmt] = useState(FORMATO_DEF);
   const [modalFmt,setModalFmt] = useState(false);
@@ -10070,7 +10113,10 @@ function App(){
 
           {isMeet && (
             <>
-              <div className="sec-h"><h3>Ordine del giorno</h3><div className="rule"></div>
+              <div className={'sec-h' + (secChiusa('odg') ? ' chiusa' : '')}>
+                <TitoloSez titolo="Ordine del giorno" chiusa={secChiusa('odg')} onGira={() => giraSec('odg')}
+                  nascosto={(n => n ? n + (n === 1 ? ' punto' : ' punti') : '')((doc.agenda||[]).filter(p=>(p.titolo||'').trim()).length)}/>
+                <div className="rule"></div>
                 {(doc.agenda||[]).some(p=>(p.titolo||'').trim()) && (<>
                   <button className="link-btn odg-btn" onClick={()=>copiaOdg(doc)} title="Copia l'ordine del giorno come testo, da incollare in un messaggio o in una mail">
                     {odgCopiato === 'ok' ? '✓ Copiato' : odgCopiato === 'err' ? 'Non riuscito' : '⧉ Copia'}</button>
@@ -10078,6 +10124,7 @@ function App(){
                     <button className="link-btn odg-btn" onClick={()=>condividiOdg(doc)} title="Invia l'ordine del giorno con WhatsApp, Messaggi, mail…">↗ Invia</button>)}
                 </>)}
               </div>
+              <div style={{display: secChiusa('odg') ? 'none' : undefined}}>
               {(doc.agenda||[]).map((p,i)=>(
                 <AgendaRow key={p.id} p={p} i={i}
                   autofocus={focusId===p.id}
@@ -10098,34 +10145,39 @@ function App(){
                 const n={id:uid(),titolo:'',note:''};
                 patchDoc({agenda:[...(doc.agenda||[]), n]}); setFocusId(n.id);
               }}>+ Aggiungi punto</button>
+              </div>
             </>
           )}
 
           {doc.tipo==='disegno' ? (
             <>
-              <div className="sec-h"><h3>Disegno</h3><div className="rule"></div></div>
-              <Lavagna docKey={doc.id} value={doc.disegno} onChange={dis=>onDisegno(dis, doc.id)}/>
-              <div className="sec-h"><h3>Appunti</h3><div className="rule"></div></div>
-              <RichText docKey={doc.id} value={doc.corpo} onChange={onBody} placeholder="Note sul disegno…"/>
+              <div className={'sec-h' + (secChiusa('disegno') ? ' chiusa' : '')}><TitoloSez titolo="Disegno" chiusa={secChiusa('disegno')} onGira={() => giraSec('disegno')}/><div className="rule"></div></div>
+              <div style={{display: secChiusa('disegno') ? 'none' : undefined}}><Lavagna docKey={doc.id} value={doc.disegno} onChange={dis=>onDisegno(dis, doc.id)}/></div>
+              <div className={'sec-h' + (secChiusa('appunti') ? ' chiusa' : '')}><TitoloSez titolo="Appunti" chiusa={secChiusa('appunti')} onGira={() => giraSec('appunti')}/><div className="rule"></div></div>
+              <div style={{display: secChiusa('appunti') ? 'none' : undefined}}><RichText docKey={doc.id} value={doc.corpo} onChange={onBody} placeholder="Note sul disegno…"/></div>
             </>
           ) : doc.tipo==='lezione' ? (
             <>
               <LezionePanel key={doc.id} doc={doc} onSalva={onLezione} onInserisci={inserisciLezione}/>
-              <div className="sec-h"><h3>Appunti</h3><div className="rule"></div></div>
-              <RichText key={'lez' + rtVer} docKey={doc.id} value={doc.corpo} onChange={onBody}
-                placeholder="Gli appunti della lezione arrivano qui con «Metti nel documento»; puoi scriverci anche tu…"/>
+              <div className={'sec-h' + (secChiusa('appunti') ? ' chiusa' : '')}><TitoloSez titolo="Appunti" chiusa={secChiusa('appunti')} onGira={() => giraSec('appunti')}/><div className="rule"></div></div>
+              <div style={{display: secChiusa('appunti') ? 'none' : undefined}}><RichText key={'lez' + rtVer} docKey={doc.id} value={doc.corpo} onChange={onBody}
+                placeholder="Gli appunti della lezione arrivano qui con «Metti nel documento»; puoi scriverci anche tu…"/></div>
             </>
           ) : (
             <>
-              <div className="sec-h"><h3>{isMeet?'Note della riunione':'Appunti'}</h3><div className="rule"></div></div>
-              <RichText docKey={doc.id} value={doc.corpo} onChange={onBody}
-                placeholder={isMeet?'Cosa è stato detto, numeri, osservazioni…':'Scrivi qui…'}/>
+              <div className={'sec-h' + (secChiusa('appunti') ? ' chiusa' : '')}><TitoloSez titolo={isMeet?'Note della riunione':'Appunti'} chiusa={secChiusa('appunti')} onGira={() => giraSec('appunti')}/><div className="rule"></div></div>
+              <div style={{display: secChiusa('appunti') ? 'none' : undefined}}><RichText docKey={doc.id} value={doc.corpo} onChange={onBody}
+                placeholder={isMeet?'Cosa è stato detto, numeri, osservazioni…':'Scrivi qui…'}/></div>
             </>
           )}
 
           {isMeet && (
             <>
-              <div className="sec-h"><h3>Decisioni</h3><div className="rule"></div></div>
+              <div className={'sec-h' + (secChiusa('decisioni') ? ' chiusa' : '')}>
+                <TitoloSez titolo="Decisioni" chiusa={secChiusa('decisioni')} onGira={() => giraSec('decisioni')}
+                  nascosto={(n => n ? n + (n === 1 ? ' decisione' : ' decisioni') : '')((doc.decisioni||[]).filter(d=>(d.testo||'').trim()).length)}/>
+                <div className="rule"></div></div>
+              <div style={{display: secChiusa('decisioni') ? 'none' : undefined}}>
               {(doc.decisioni||[]).map((d,i)=>(
                 <div className="row" key={d.id}>
                   <div className="num">{i+1}</div>
@@ -10149,6 +10201,7 @@ function App(){
                 const n={id:uid(),testo:''};
                 patchDoc({decisioni:[...(doc.decisioni||[]), n]}); setFocusId(n.id);
               }}>+ Aggiungi decisione</button>
+              </div>
             </>
           )}
 
@@ -10156,9 +10209,10 @@ function App(){
             const tutte = (doc.azioni||[]).filter(a=>!a.macro && (a.testo||'').trim());
             const aperte = tutte.filter(a=>!a.fatto).length;
             return (
-              <div className="sec-h">
-                <h3>Attività</h3>
-                {tutte.length > 0 && (
+              <div className={'sec-h' + (secChiusa('attivita') ? ' chiusa' : '')}>
+                <TitoloSez titolo="Attività" chiusa={secChiusa('attivita')} onGira={() => giraSec('attivita')}
+                  nascosto={tutte.length ? (aperte ? aperte + ' da fare su ' + tutte.length : 'tutte fatte (' + tutte.length + ')') : ''}/>
+                {tutte.length > 0 && !secChiusa('attivita') && (
                   <button className="link-btn" onClick={()=>{
                     const tuttoFatto = aperte === 0;
                     patchDoc({azioni: doc.azioni.map(a=> a.macro ? a : {...a, fatto: !tuttoFatto})});
@@ -10215,7 +10269,7 @@ function App(){
             };
 
             return (
-              <>
+              <div style={{display: secChiusa('attivita') ? 'none' : undefined}}>
                 {blocchi.map((b, i) => {
                   const mvBlocco = {
                     onUp:()=>muoviBlocco(i,-1), onDown:()=>muoviBlocco(i,1),
@@ -10267,7 +10321,7 @@ function App(){
                   <button className="add-line" onClick={()=>{ const n=nuovaAz(); set([...az,n]); setFocusId(n.id); }}>+ Aggiungi attività</button>
                   <button className="add-line alt" onClick={()=>{ const n={id:uid(),testo:'',note:'',macro:true}; set([...az,n]); setFocusId(n.id); }}>+ Aggiungi macro-attività</button>
                 </div>
-              </>
+              </div>
             );
           })()}
         </div>
