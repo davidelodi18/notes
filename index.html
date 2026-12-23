@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "17 dic 2026 · sezioni da comprimere ed espandere";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "23 dic 2026 · fogli Excel come in Piani, testo unito tra dispositivi";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -902,6 +902,60 @@ body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .lez-impost{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#fbfcfb;font-size:13px}
 .tag.lez{background:#e7eef8;border-color:#cddbee;color:#2b5d80}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ── allineato con Piani: fogli Excel, presenza, unione dei testi, file sul telefono ── */
+.xl-presenti{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);white-space:nowrap;max-width:40vw;overflow:hidden;text-overflow:ellipsis}
+.xl-presenti .tondi{display:inline-flex;padding-left:4px}
+.xl-presenti .tondo{width:22px;height:22px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center;margin-left:-5px;border:2px solid #fff;text-transform:uppercase}
+@media (max-width:700px){ .xl-presenti .chi{display:none} }
+.mod-da{font-size:11.5px;color:var(--muted);margin:-2px 0 2px}
+.xl-schede{display:flex;align-items:center;gap:2px;padding:0 10px;border-bottom:1px solid var(--line-soft);background:#fff;overflow-x:auto;white-space:nowrap;flex-shrink:0}
+.xl-schede .sc{border:0;background:none;font:inherit;font-size:13px;color:var(--ink-soft);padding:8px 12px 7px;border-bottom:2px solid transparent;cursor:pointer}
+.xl-schede .sc:hover{color:var(--ink)}
+.xl-schede .sc.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.xl-schede .sep{width:1px;height:20px;background:var(--line-soft);margin:0 8px}
+.xl-schede .az{border:1px solid var(--line-soft);background:#fff;border-radius:6px;font:inherit;font-size:12.5px;padding:4px 9px;margin:4px 2px;cursor:pointer;color:var(--ink)}
+.xl-schede .az:hover{background:var(--accent-soft);border-color:#b9d3ea}
+.xl-schede .az b{font-weight:600;margin-right:3px}
+.xl-formule .modal{max-width:820px}
+.xl-formule .cerca{width:100%;margin:4px 0 8px}
+.xl-formule .el{max-height:58vh;overflow:auto}
+.xl-formule .fx{display:grid;grid-template-columns:170px 1fr auto;gap:4px 14px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line-soft);font-size:13px}
+.xl-formule .fx .n b{display:block;font-size:13.5px}
+.xl-formule .fx .n small{color:var(--muted)}
+.xl-formule .fx code{font-size:12px;background:#f3f5f8;border-radius:4px;padding:1px 5px;color:#2b3440}
+.xl-formule h4{margin:14px 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.xl-tasti .modal{max-width:760px}
+.xl-tasti .gruppi{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 26px;max-height:62vh;overflow:auto;margin-top:6px}
+.xl-tasti h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.xl-tasti .r{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:3px 0;border-bottom:1px solid var(--line-soft);font-size:13px}
+.xl-tasti kbd{font-family:inherit;font-size:11.5px;background:#f3f5f8;border:1px solid #d6dbe3;border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap;color:#2b3440}
+.presenti{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:12px;color:var(--muted);margin:-2px 0 10px}
+.presenti .p-n{display:inline-flex;align-items:center;gap:5px;color:var(--ink-soft)}
+.presenti .p-n i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.presenti .p-n em{color:var(--accent);font-style:italic}
+.presenti .p-n em::after{content:'…';display:inline-block;animation:puntini 1.2s steps(3,end) infinite;overflow:hidden;width:1.1em;vertical-align:bottom}
+@keyframes puntini{0%{width:.3em}50%{width:.7em}100%{width:1.1em}}
+.banner-doc.unione{background:#fff4e0;color:#7a4b00}
+.xl-esporta{max-width:440px}
+.xl-esp-scelta{display:flex;flex-wrap:wrap;gap:6px}
+.xl-esp-fogli{margin-top:8px;max-height:240px;overflow:auto;border:1px solid var(--line-soft);border-radius:8px;padding:4px 10px}
+.modal .xl-esp-foglio{display:flex !important;flex-direction:row;align-items:center;gap:8px;padding:6px 0;margin:0;font-size:14px;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:400;color:inherit}
+.modal .xl-esp-foglio input{display:inline-block;width:auto;height:auto;margin:0;flex:none}
+.modal .xl-esp-foglio span{flex:1;min-width:0}
+.modal .xl-esp-foglio small{color:var(--muted, #78879a);font-size:11px;background:var(--line-soft, #eef1f5);border-radius:6px;padding:1px 6px}
+.xl-esp-azioni{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.pannello-file{position:fixed;inset:0;z-index:300;background:rgba(15,25,35,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.pannello-file .box{background:#fff;border-radius:14px;padding:18px 18px 14px;width:100%;max-width:420px;box-shadow:0 18px 50px rgba(0,0,0,.3);margin-bottom:max(8px, env(safe-area-inset-bottom))}
+.pannello-file h3{margin:0 0 4px;font-size:17px}
+.pannello-file p{margin:0 0 14px;color:var(--muted);font-size:13.5px;line-height:1.4;word-break:break-word}
+.pannello-file .az{display:flex;flex-direction:column;gap:8px}
+.pannello-file button{font:inherit;font-size:15px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:12px}
+.pannello-file button.primario{background:var(--accent);border-color:var(--accent);color:#fff}
+.pannello-file button.chiudi{border:0;color:var(--muted);font-weight:500}
+@media(min-width:700px){ .pannello-file{align-items:center} }
+.avviso-breve{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:310;background:#16202b;color:#fff;padding:9px 16px;border-radius:20px;font-size:13.5px;transition:opacity .5s}
+.avviso-breve.via{opacity:0}
 </style>
 </head>
 <body>
@@ -1193,7 +1247,7 @@ blockquote{border-left:2px solid #2f6f4e;margin:7pt 0;padding-left:10pt;color:#4
 function fullHtml(title, inner, fmt){
   const o = fmt || FORMATO_DEF;
   const m = MARGINI[o.margini] || MARGINI.normali;
-  const pageCss = `@page{ size:A4; margin:0 } body{ padding:${m[0]}mm ${m[1]}mm ${m[0]+2}mm }`;
+  const pageCss = `@page{ size:A4${o.orient === 'landscape' ? ' landscape' : ''}; margin:0 } body{ padding:${m[0]}mm ${m[1]}mm ${m[0]+2}mm }`;
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title><style>${printCss(o)}${pageCss}</style></head><body>${inner}</body></html>`;
 }
 
@@ -1438,8 +1492,60 @@ function loadScript(src){
   });
 }
 
+/* iPhone e iPad: la "fotografia" della pagina (html2canvas) su Safari esce ingrandita e tagliata a destra.
+   Lì il documento si apre in una scheda e lo impagina Safari: Stampa → Condividi → Salva su File dà un PDF con testo vero. */
+const SU_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function apriPerStampa(title, inner, fmt){
+  const o = fmt || FORMATO_DEF;
+  const m = MARGINI[o.margini] || MARGINI.normali;
+  const e = x => String(x || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const html = `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>${e(title)}</title>
+<style>${printCss(o)}
+@page{size:A4;margin:${m[0]}mm ${m[1]}mm ${m[0]+2}mm}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;padding:0}
+.barra-stampa{position:sticky;top:0;z-index:5;background:#1f6fb0;color:#fff;font:14px -apple-system,Helvetica,Arial,sans-serif;line-height:1.35;
+  padding:10px 14px;display:flex;gap:10px;align-items:center;margin:0 0 16px}
+.barra-stampa span{flex:1}
+.barra-stampa button{font:inherit;font-weight:600;border:0;border-radius:7px;padding:9px 14px;background:#fff;color:#165689;white-space:nowrap}
+.barra-stampa button + button{margin-left:-2px}
+@media screen{ .pagina-stampa{max-width:178mm;margin:0 auto;padding:0 14px 40px} }
+.aiuto{display:none;margin:0 14px 16px;padding:12px 14px;border-radius:8px;background:#fdf3e2;color:#5c4210;font:14px -apple-system,Helvetica,Arial,sans-serif;line-height:1.4}
+.senza-stampa .aiuto{display:block}
+@media print{ .barra-stampa,.aiuto{display:none!important} }
+</style></head><body>
+<div class="barra-stampa"><span>Per il PDF: tasto <b>Condividi</b> ⬆ del browser → <b>Stampa</b>, poi di nuovo <b>Condividi</b> → <b>Salva su File</b>.</span><button onclick="copia(this)">Copia testo</button><button onclick="prova()">Stampa</button></div>
+<div class="aiuto">Da qui il pulsante non può aprire la stampa (succede quando l'app è installata sulla Home).<br>Usa il tasto <b>Condividi ⬆</b> in basso o in alto e scegli <b>Stampa</b>: nell'anteprima, di nuovo <b>Condividi</b> → <b>Salva su File</b> ti dà il PDF.</div>
+<div class="pagina-stampa">${inner}</div>
+<script>var aperta=false;window.addEventListener('beforeprint',function(){aperta=true});
+try{window.matchMedia('print').addListener(function(m){if(m.matches)aperta=true})}catch(x){}
+var NL=String.fromCharCode(10);
+function celle(tr){var o=[];tr.querySelectorAll('th,td').forEach(function(c){var t=c.textContent.split('■').join('').replace(new RegExp('['+String.fromCharCode(32,9,10,13,160)+']+','g'),' ').trim();if(t)o.push(t)});return o.join(' · ')}
+function testo(){var c=document.querySelector('.pagina-stampa').cloneNode(true);
+var conElenco=!!c.querySelector('table.cal-elenco');c.querySelectorAll('table.cal-griglia').forEach(function(t){if(conElenco){t.parentNode.removeChild(t);return}var mese=(t.querySelector('.cg-mese')||{}).textContent||'';var nome=mese.split(' ')[0];var r=[mese.toUpperCase()];
+t.querySelectorAll('td.cg-g').forEach(function(td){if(td.classList.contains('fuori'))return;var n=(td.querySelector('.cg-n')||{}).textContent||'';n=n.replace('★','').trim();
+td.querySelectorAll('.cg-v').forEach(function(v){r.push(n+' '+nome+' — '+(v.getAttribute('data-t')||v.textContent.replace('■','').trim()))})});
+if(r.length<2)r.push('nessuna uscita');var p=document.createElement('p');p.textContent=r.join(NL);p.style.whiteSpace='pre-wrap';t.parentNode.replaceChild(p,t)});
+c.querySelectorAll('p.cal-legenda').forEach(function(x){x.parentNode.removeChild(x)});c.querySelectorAll('table').forEach(function(t){t.querySelectorAll('br').forEach(function(br){br.parentNode.replaceChild(document.createTextNode(' '),br)});var r=[];t.querySelectorAll('tr').forEach(function(tr){var x=celle(tr);if(x)r.push(x)});var p=document.createElement('p');p.textContent=r.join(NL);p.style.whiteSpace='pre-wrap';t.parentNode.replaceChild(p,t)});
+c.style.position='absolute';c.style.left='-9999px';c.style.width='600px';document.body.appendChild(c);var s=c.innerText;c.parentNode.removeChild(c);
+return s.replace(new RegExp(NL+'{3,}','g'),NL+NL).trim()}
+function copia(b){var s=testo();var ok=function(){b.textContent='✓ Copiato';setTimeout(function(){b.textContent='Copia testo'},2500)};
+var vecchio=function(){var t=document.createElement('textarea');t.value=s;t.setAttribute('readonly','');t.style.position='fixed';t.style.top='0';t.style.opacity='0';document.body.appendChild(t);t.focus();t.setSelectionRange(0,s.length);try{document.execCommand('copy');ok()}catch(x){alert('Non riesco a copiare: tieni premuto sul testo e scegli Seleziona tutto.')}document.body.removeChild(t)};
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(ok,vecchio)}else vecchio()}
+function prova(){aperta=false;try{window.print()}catch(x){}setTimeout(function(){if(!aperta)document.body.classList.add('senza-stampa')},1500)}
+window.addEventListener('load',function(){setTimeout(prova,500)});<\/script>
+</body></html>`;
+  const url = URL.createObjectURL(new Blob([html], {type:'text/html'}));
+  const w = window.open(url, '_blank');
+  if(!w) alert('Safari ha bloccato la nuova scheda. Consenti le finestre a comparsa per questo sito e riprova.');
+  setTimeout(()=>URL.revokeObjectURL(url), 120000);
+  return true;
+}
+
 /* stampa dal browser: usata solo come ripiego */
 function printFallback(title, inner, fmt){
+  if(SU_IOS) return apriPerStampa(title, inner, fmt);
   const f = document.createElement('iframe');
   f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
   document.body.appendChild(f);
@@ -1494,7 +1600,8 @@ function spezzaSfondi(host){
 }
 async function pdfHd(nome, contenuto, o){
   const mm = MARGINI[o.margini] || MARGINI.normali;
-  const pagW = 210, pagH = 297;
+  const orizz = o.orient === 'landscape';
+  const pagW = orizz ? 297 : 210, pagH = orizz ? 210 : 297;
   const mT = mm[0], mL = mm[1], mB = mm[0] + 2;
   const largMm = pagW - 2 * mL, altMm = pagH - mT - mB;
   const pxMm = 96 / 25.4;                                    // come nel resto della pagina: 96 px per pollice
@@ -1503,6 +1610,7 @@ async function pdfHd(nome, contenuto, o){
   const host = document.createElement('div');
   host.style.cssText = `position:absolute;left:-30000px;top:0;width:${largPx}px;background:#fff;z-index:-1`;
   host.innerHTML = `<div class="pdfdoc">${contenuto}</div>`;
+  host.setAttribute('data-pdf-host', '1');
   document.body.appendChild(host);
   try{
     // aspetto immagini e caratteri, altrimenti escono vuoti o con il carattere sbagliato
@@ -1513,21 +1621,38 @@ async function pdfHd(nome, contenuto, o){
     spezzaSfondi(host);
     const tagli = calcolaTagli(host, altPx);
 
-    const scala = PDF_DPI / 96;
+    /* la "fotografia" avviene in una finestra nascosta: sul telefono era larga come lo schermo e Safari
+       ingrandiva il testo che non ci stava (pagine sfasate e tagliate a destra). Ora è larga come un computer,
+       l'ingrandimento è spento e, se l'impaginazione esce comunque diversa, mi fermo invece di dare un PDF sbagliato. */
+    const altOrig = host.getBoundingClientRect().height;
+    let sfasato = false;
+    const nellaCopia = (doc) => {
+      try{
+        doc.documentElement.style.webkitTextSizeAdjust = 'none'; doc.documentElement.style.textSizeAdjust = 'none';
+        if(doc.body){ doc.body.style.webkitTextSizeAdjust = 'none'; doc.body.style.textSizeAdjust = 'none'; }
+        const h = doc.querySelector('[data-pdf-host]');
+        if(h){ const r = h.getBoundingClientRect(); if(Math.abs(r.height - altOrig) > altOrig * 0.02 + 6 || h.scrollWidth > largPx + 6) sfasato = true; }
+      }catch(e){}
+    };
+    const scala = (SU_TOCCO ? 300 : PDF_DPI) / 96;           // sul telefono 300 dpi: meno memoria, nitido lo stesso
     const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({ unit:'mm', format:'a4', orientation:'portrait', compress:true });
+    const pdf = new jsPDF({ unit:'mm', format:'a4', orientation: orizz ? 'landscape' : 'portrait', compress:true });
     for(let i = 0; i < tagli.length; i++){
       const [a, b] = tagli[i];
       const alt = Math.max(1, b - a);
       const c = await window.html2canvas(host, {
         scale: scala, useCORS: true, backgroundColor:'#ffffff', logging:false,
-        x: 0, y: a, width: largPx, height: alt          // x e y sono relativi al contenitore
+        x: 0, y: a, width: largPx, height: alt,         // x e y sono relativi al contenitore
+        windowWidth: Math.max(1280, largPx + 200), windowHeight: Math.max(1600, altPx + 200), onclone: nellaCopia
       });
+      if(sfasato) throw new Error('impaginazione sfasata');
       if(i === 0 && canvasVuoto(c)) throw new Error('pagina generata vuota');
       if(i > 0) pdf.addPage();
-      pdf.addImage(c.toDataURL('image/png'), 'PNG', mL, mT, largMm, alt / pxMm, undefined, 'FAST');
+      if(SU_TOCCO) pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', mL, mT, largMm, alt / pxMm, undefined, 'FAST');
+      else pdf.addImage(c.toDataURL('image/png'), 'PNG', mL, mT, largMm, alt / pxMm, undefined, 'FAST');
+      c.width = c.height = 0;                          // libero subito la memoria (sul telefono è poca)
     }
-    pdf.save(nome);
+    return pdf;
   } finally {
     host.remove();
   }
@@ -1552,12 +1677,19 @@ async function exportPdf(title, inner, filename, fmt){
 
     const contenuto = preparaPerPdf(inner);
 
-    await pdfHd(nome, contenuto, o);
+    const pdf = await pdfHd(nome, contenuto, o);
+    consegnaFile(pdf.output('blob'), nome, 'application/pdf', inner);
     return true;
   }catch(e){
     console.error('PDF diretto non riuscito:', e);
-    alert('Non sono riuscito a generare il PDF direttamente. Apro la stampa: da lì scegli "Salva come PDF".');
-    printFallback(title, inner, o);
+    if(SU_TOCCO){                                   // la stampa va aperta da un tocco: la propongo in un pannello
+      pannelloFile('PDF non riuscito', 'Su questo dispositivo il PDF diretto non è venuto bene. Apri la versione da stampare: Condividi → Stampa, poi di nuovo Condividi → Salva su File.', [
+        {t:'Apri versione da stampare', primario:true, f:()=>apriPerStampa(title, inner, o)},
+        {t:'Copia testo', resta:true, f:(b)=>copiaTesto(inner, b)}]);
+    } else {
+      alert('Non sono riuscito a generare il PDF direttamente. Apro la stampa: da lì scegli "Salva come PDF".');
+      printFallback(title, inner, o);
+    }
     return false;
   }
 }
@@ -1568,13 +1700,113 @@ function exportWord(filename, title, inner, fmt){
   const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head><meta charset="utf-8"><title>${title}</title>
 <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
-<style>@page{size:A4;margin:${m[0]}mm ${m[1]}mm}${printCss(o)}</style></head><body>${inner}</body></html>`;
+<style>@page{size:A4${o.orient === 'landscape' ? ' landscape' : ''};margin:${m[0]}mm ${m[1]}mm}${printCss(o)}</style></head><body>${inner}</body></html>`;
   const blob = new Blob(['\ufeff', html], {type:'application/msword'});
+  consegnaFile(blob, (filename.replace(/[^\w\sàèéìòù\-]/gi,'').trim() || 'documento') + '.doc', 'application/msword', inner);
+}
+
+/* ═══════════ consegna dei file: sul telefono si condividono (WhatsApp, Mail, Salva su File…), sul computer si scaricano ═══════════ */
+const SU_TOCCO = SU_IOS || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+function scaricaFile(blob, nome){
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename.replace(/[^\w\sàèéìòù\-]/gi,'').trim() + '.doc';
+  a.href = URL.createObjectURL(blob); a.download = nome;
   document.body.appendChild(a); a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();}, 500);
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function avviso(testo){
+  const t = document.createElement('div'); t.className = 'avviso-breve'; t.textContent = testo;
+  document.body.appendChild(t); setTimeout(()=>t.classList.add('via'), 1800); setTimeout(()=>t.remove(), 2400);
+}
+/* un pannello semplice fuori da React: i pulsanti sono tocchi veri, così il telefono lascia condividere e aprire */
+function pannelloFile(titolo, testo, bottoni){
+  const v = document.createElement('div'); v.className = 'pannello-file';
+  const box = document.createElement('div'); box.className = 'box';
+  const h = document.createElement('h3'); h.textContent = titolo; box.appendChild(h);
+  if(testo){ const p = document.createElement('p'); p.textContent = testo; box.appendChild(p); }
+  const az = document.createElement('div'); az.className = 'az';
+  const chiudi = () => v.remove();
+  bottoni.forEach(x=>{
+    const b = document.createElement('button'); b.textContent = x.t; if(x.primario) b.className = 'primario';
+    b.onclick = () => { try{ x.f(b); }catch(e){} if(!x.resta) chiudi(); };
+    az.appendChild(b);
+  });
+  const c = document.createElement('button'); c.textContent = 'Chiudi'; c.className = 'chiudi'; c.onclick = chiudi; az.appendChild(c);
+  box.appendChild(az); v.appendChild(box);
+  v.addEventListener('click', e=>{ if(e.target === v) chiudi(); });
+  document.body.appendChild(v);
+  return v;
+}
+function consegnaFile(blob, nome, tipo, inner){
+  let file = null; try{ file = new File([blob], nome, {type: tipo, lastModified: Date.now()}); }catch(e){}
+  let condivisibile = false;
+  try{ condivisibile = !!(file && navigator.share && navigator.canShare && navigator.canShare({files:[file]})); }catch(e){}
+  if(!SU_TOCCO){ scaricaFile(blob, nome); return; }
+  const titolo = tipo === 'application/pdf' ? 'PDF pronto' : 'File Word pronto';
+  const v = pannelloFile(titolo, condivisibile ? nome : nome + ' — questo telefono non lascia condividere file dall’app: tocca Apri e poi il tasto Condividi.', [
+    ...(condivisibile ? [{t:'Condividi', primario:true, resta:true, f:(bt)=>{
+      // SOLO il file: su iPhone, se insieme al file si manda anche un titolo o un testo, WhatsApp e altre app prendono il testo e scartano il file
+      navigator.share({files:[file]}).catch(e=>{
+        if(e && e.name === 'AbortError') return;                 // hai chiuso tu il menu
+        const p = v.querySelector('p'); if(p) p.textContent = 'Condivisione non riuscita (' + ((e && (e.name + ': ' + e.message)) || 'errore') + '). Prova con Apri e poi il tasto Condividi.';
+      });
+    }}] : []),
+    ...(inner ? [{t:'Copia testo', resta:true, f:(b)=>copiaTesto(inner, b)}] : []),
+    {t:'Apri', primario:!condivisibile, f:()=>{ const u = URL.createObjectURL(blob); if(!window.open(u, '_blank')) location.assign(u); setTimeout(()=>URL.revokeObjectURL(u), 300000); }}
+  ]);
+}
+
+/* il documento come testo semplice, da incollare su WhatsApp o in una mail */
+function testoDaHtml(html){
+  const NL = '\n';
+  const c = document.createElement('div'); c.innerHTML = html;
+  const togli = el => el.parentNode && el.parentNode.removeChild(el);
+  const comeTesto = (el, righe) => { const p = document.createElement('p'); p.textContent = righe.join(NL); p.style.whiteSpace = 'pre-wrap'; el.parentNode.replaceChild(p, el); };
+  c.querySelectorAll('p.cal-legenda, style, script').forEach(togli);
+  const conElenco = !!c.querySelector('table.cal-elenco');
+  c.querySelectorAll('table.cal-griglia').forEach(t=>{
+    if(conElenco){ togli(t); return; }
+    const mese = (t.querySelector('.cg-mese') || {}).textContent || '', nome = mese.split(' ')[0];
+    const r = [mese.toUpperCase()];
+    t.querySelectorAll('td.cg-g').forEach(td=>{
+      if(td.classList.contains('fuori')) return;
+      const n = ((td.querySelector('.cg-n') || {}).textContent || '').replace('★','').trim();
+      td.querySelectorAll('.cg-v').forEach(v=>r.push(n + ' ' + nome + ' — ' + (v.getAttribute('data-t') || v.textContent.replace('■','').trim())));
+    });
+    if(r.length < 2) r.push('nessuna uscita');
+    comeTesto(t, r);
+  });
+  c.querySelectorAll('table').forEach(t=>{
+    t.querySelectorAll('br').forEach(br=>br.parentNode.replaceChild(document.createTextNode(' '), br));
+    const r = [];
+    t.querySelectorAll('tr').forEach(tr=>{
+      const celle = [];
+      tr.querySelectorAll('th,td').forEach(x=>{ const v = x.textContent.split('■').join('').replace(/\s+/g,' ').trim(); if(v) celle.push(v); });
+      if(celle.length) r.push(celle.join(' · '));
+    });
+    comeTesto(t, r);
+  });
+  c.querySelectorAll('li').forEach(li=>{ if(li.firstChild) li.insertBefore(document.createTextNode('• '), li.firstChild); });
+  c.style.cssText = 'position:absolute;left:-9999px;top:0;width:600px;white-space:normal';
+  document.body.appendChild(c);
+  const s = c.innerText;
+  c.remove();
+  return s.replace(/\n{3,}/g, NL + NL).trim();
+}
+function copiaTesto(inner, bottone){
+  const s = testoDaHtml(inner);
+  const fatto = () => {
+    if(bottone){ const t0 = bottone.textContent; bottone.textContent = '✓ Copiato'; setTimeout(()=>{ bottone.textContent = t0; }, 2200); }
+    else avviso('Testo copiato: incollalo dove vuoi');
+  };
+  const vecchio = () => {
+    const t = document.createElement('textarea'); t.value = s; t.setAttribute('readonly', '');
+    t.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(t);
+    t.focus(); t.setSelectionRange(0, s.length);
+    let ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
+    t.remove();
+    if(ok) fatto(); else alert('Non riesco a copiare da qui.');
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).then(fatto, vecchio); else vecchio();
 }
 
 
@@ -1861,7 +2093,147 @@ const SCHEDE_RT = [['base','Base'], ['testo','Testo'], ['elenchi','Elenchi'], ['
   const avvia = () => new MutationObserver(sistema).observe(document.body, {childList:true, subtree:true});
   if(document.body) avvia(); else document.addEventListener('DOMContentLoaded', avvia);
 })();
-function RichText({value, onChange, placeholder, docKey}){
+/* ═══════════ SCRIVERE IN DUE NELLO STESSO TESTO ═══════════
+   Il testo si unisce a blocchi (paragrafi, voci d'elenco, righe di tabella, gruppi): si parte dalla versione
+   comune (base), si guarda cosa ho cambiato io (mio) e cosa ha cambiato l'altro (loro).
+   Pezzi cambiati da uno solo: si prende quel cambiamento. Aggiunte nello stesso punto: restano tutte e due.
+   Stesso pezzo cambiato da tutti e due: tengo il mio e conto un "conflitto" (la versione dell'altro va
+   in Versioni precedenti). Elenchi, gruppi e tabelle si uniscono anche dentro, voce per voce. */
+const UNI_CONTENITORI = /^(UL|OL|DIV|TABLE|TBODY|THEAD|TFOOT|TR|BLOCKQUOTE)$/;
+const uniNodi = (html) => { const t = document.createElement('template'); t.innerHTML = html || ''; return t.content; };
+const uniPezzi = (radice) => Array.from(radice.childNodes)
+  .filter(n => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim()))
+  .map(n => n.nodeType === 1 ? n.outerHTML : n.textContent);
+function uniCoppie(a, b){            // sottosequenza comune più lunga: coppie [i, j] crescenti
+  let ini = 0; while(ini < a.length && ini < b.length && a[ini] === b[ini]) ini++;
+  let fa = a.length, fb = b.length; while(fa > ini && fb > ini && a[fa-1] === b[fb-1]){ fa--; fb--; }
+  const coppie = []; for(let k = 0; k < ini; k++) coppie.push([k, k]);
+  const n = fa - ini, m = fb - ini;
+  if(n > 0 && m > 0){
+    if(n * m > 4000000){            // testi enormi: mi accontento degli uguali in testa e in coda
+    } else {
+      const L = new Int32Array((n + 1) * (m + 1));
+      for(let i = n - 1; i >= 0; i--) for(let j = m - 1; j >= 0; j--)
+        L[i * (m + 1) + j] = a[ini + i] === b[ini + j] ? L[(i + 1) * (m + 1) + j + 1] + 1 : Math.max(L[(i + 1) * (m + 1) + j], L[i * (m + 1) + j + 1]);
+      let i = 0, j = 0;
+      while(i < n && j < m){
+        if(a[ini + i] === b[ini + j]){ coppie.push([ini + i, ini + j]); i++; j++; }
+        else if(L[(i + 1) * (m + 1) + j] >= L[i * (m + 1) + j + 1]) i++; else j++;
+      }
+    }
+  }
+  for(let k = 0; k < a.length - fa; k++) coppie.push([fa + k, fb + k]);
+  return coppie;
+}
+function uniElemento(o, a, b, prof){
+  const eo = uniNodi(o).firstElementChild, ea = uniNodi(a).firstElementChild, eb = uniNodi(b).firstElementChild;
+  if(!eo || !ea || !eb || eo.tagName !== ea.tagName || eo.tagName !== eb.tagName || !UNI_CONTENITORI.test(eo.tagName)) return null;
+  const soloElementi = (e) => Array.from(e.childNodes).every(n => n.nodeType === 1 || !n.textContent.trim());
+  if(![eo, ea, eb].every(soloElementi)) return null;
+  const r = uniTre(uniPezzi(eo), uniPezzi(ea), uniPezzi(eb), prof);
+  const fuori = ea.cloneNode(false);
+  const t = document.createElement('template'); t.innerHTML = '<' + ea.tagName.toLowerCase() + '>' + r.pezzi.join('') + '</' + ea.tagName.toLowerCase() + '>';
+  const dentro = t.content.firstElementChild;
+  if(dentro) while(dentro.firstChild) fuori.appendChild(dentro.firstChild); else return null;
+  return {html: fuori.outerHTML, conflitti: r.conflitti};
+}
+function uniTre(o, a, b, prof){
+  const oa = new Map(uniCoppie(o, a)), ob = new Map(uniCoppie(o, b));
+  const out = []; let conflitti = 0;
+  const uguali = (x, y) => x.length === y.length && x.every((v, k) => v === y[k]);
+  const pezzo = (O, A, B) => {
+    if(uguali(A, O)) out.push(...B);
+    else if(uguali(B, O)) out.push(...A);
+    else if(uguali(A, B)) out.push(...A);
+    else {
+      // stesso numero di pezzi da tutte e due le parti (modifiche "sul posto", anche vicine): uno per uno
+      if(O.length > 1 && A.length === O.length && B.length === O.length){
+        for(let k = 0; k < O.length; k++) pezzo([O[k]], [A[k]], [B[k]]);
+        return;
+      }
+      if(O.length === 1 && A.length === 1 && B.length === 1 && prof < 6){
+        const r = uniElemento(O[0], A[0], B[0], prof + 1);
+        if(r){ out.push(r.html); conflitti += r.conflitti; return; }
+      }
+      out.push(...A);
+      if(O.length === 0) out.push(...B.filter(x => !A.includes(x)));    // aggiunte di tutti e due nello stesso punto
+      else conflitti++;                                                 // stesso pezzo cambiato da tutti e due
+    }
+  };
+  let pO = 0, pA = 0, pB = 0;
+  for(let i = 0; i < o.length; i++){
+    if(!oa.has(i) || !ob.has(i)) continue;
+    const ja = oa.get(i), jb = ob.get(i);
+    if(ja < pA || jb < pB) continue;
+    pezzo(o.slice(pO, i), a.slice(pA, ja), b.slice(pB, jb));
+    out.push(o[i]); pO = i + 1; pA = ja + 1; pB = jb + 1;
+  }
+  pezzo(o.slice(pO), a.slice(pA), b.slice(pB));
+  return {pezzi: out, conflitti};
+}
+/* base null = non so da dove partivano: tengo tutto il loro più le mie righe che mancano */
+function unisciHtml(base, mio, loro){
+  if(mio === loro) return {html: loro, conflitti: 0};
+  const r = uniTre(base == null ? [] : uniPezzi(uniNodi(base)), uniPezzi(uniNodi(mio)), uniPezzi(uniNodi(loro)), 0);
+  return {html: r.pezzi.join(''), conflitti: base == null ? 0 : r.conflitti};
+}
+window.unisciHtml = unisciHtml;
+
+/* su quali altri dispositivi è aperto il documento e se ci stai scrivendo: quaderno/presenze/<doc>/<chiave> */
+const PRES_SCADE = 75000, PRES_SCRIVE = 7000;
+function PresenzaDoc({docId, io}){
+  const [altri, setAltri] = useState([]);
+  const [, battito] = useState(0);
+  useEffect(()=>{
+    if(!HAS_FB || !fbDb || !io || !io.uid || !docId) return;
+    const chiave = io.uid + '_' + Math.random().toString(36).slice(2, 8);
+    const base = fbDb.ref(ROOT + '/presenze/' + docId), mio = base.child(chiave);
+    const ts = () => firebase.database.ServerValue.TIMESTAMP;
+    const stato = {uid: io.uid, nome: io.nome || 'Qualcuno', testo: true};
+    const scrive = !!io.scrive;
+    const scrivi = () => mio.set({...stato, ts: ts()}).catch(()=>{});
+    if(scrive){ mio.onDisconnect().remove().catch(()=>{}); scrivi(); }
+    const vivo = scrive ? setInterval(scrivi, 30000) : null;
+    let ultimoSegno = 0;
+    window.qScrivo = scrive ? () => {
+      const ora = Date.now(); if(ora - ultimoSegno < 3000) return; ultimoSegno = ora;
+      mio.update({scrive: ts(), ts: ts()}).catch(()=>{});
+    } : null;
+    let scarto = 0, dati = {};
+    const ro = fbDb.ref('.info/serverTimeOffset');
+    const cbo = ro.on('value', sn=>{ scarto = sn.val() || 0; }, ()=>{});
+    const aggiorna = () => {
+      const ora = Date.now() + scarto;
+      const visti = {};
+      Object.keys(dati).forEach(k=>{
+        const x = dati[k];
+        if(k === chiave || !x || !x.uid || x.uid === io.uid || ora - (Number(x.ts) || 0) > PRES_SCADE) return;
+        const sc = ora - (Number(x.scrive) || 0) < PRES_SCRIVE;
+        visti[x.uid] = {uid: x.uid, nome: x.nome || 'Qualcuno', scrive: sc || !!(visti[x.uid] && visti[x.uid].scrive)};
+      });
+      setAltri(Object.values(visti));
+    };
+    const cb = base.on('value', sn=>{ dati = sn.val() || {}; aggiorna(); }, ()=>{});
+    const giro = setInterval(()=>{ aggiorna(); battito(x=>x+1); }, 2500);
+    return ()=>{
+      clearInterval(vivo); clearInterval(giro); base.off('value', cb); ro.off('value', cbo);
+      if(window.qScrivo) window.qScrivo = null;
+      if(scrive){ mio.onDisconnect().cancel().catch(()=>{}); mio.remove().catch(()=>{}); }
+      setAltri([]);
+    };
+  },[docId, io && io.uid, io && io.scrive]);
+  if(!altri.length) return null;
+  return (
+    <div className="presenti" title="Dove è aperto adesso questo documento: quello che scrivi su un dispositivo compare da solo sugli altri">
+      <span>Aperto anche su:</span>
+      {altri.map(a=>(
+        <span className="p-n" key={a.uid}><i style={{background: xlColoreDi(a.uid)}}></i>{a.nome}{a.scrive && <em>sta scrivendo</em>}</span>
+      ))}
+    </div>
+  );
+}
+
+function RichText({value, onChange, placeholder, docKey, ro}){
   const ref = useRef(null);
   /* ═══ a quale foglio appartiene quello che c'è nell'editor ═══
      L'editor è sempre lo stesso: cambiando foglio si sostituisce solo il contenuto.
@@ -2188,8 +2560,67 @@ function RichText({value, onChange, placeholder, docKey}){
       .replace(/ class="cella-attiva"/g, '')
       .replace(/(class="[^"]*?)\s*cella-(?:sel|attiva)/g, '$1');
     registra(html, subito === true);
+    emessi.current.push(html); if(emessi.current.length > 40) emessi.current.shift();
     avvisa(html);
   };
+  /* ═══ testo cambiato da un altro (o unito al mio): lo metto a video senza far saltare cursore e pagina ═══
+     Quello che ho scritto io torna indietro dal salvataggio: lo riconosco e non lo rimetto.
+     Il cursore resta nel suo paragrafo anche se l'altro ha scritto sopra. L'app lo chiama SUBITO quando arriva
+     il testo (window.__rtApplica), così un tasto premuto in quell'istante non lavora sulla versione vecchia. */
+  const emessi = useRef([]);
+  const SEL_RIGHE_EST = 'p,li,h1,h2,h3,h4,h5,h6,td,th,.grp-t,pre';
+  const applicaEsterno = (v) => {
+    const el = ref.current;
+    if(!el || v == null || v === el.innerHTML) return;
+    const sel = window.getSelection();
+    let cur = null;
+    if(sel && sel.rangeCount && el.contains(sel.anchorNode)){
+      try{
+        const righe = Array.from(el.querySelectorAll(SEL_RIGHE_EST));
+        const n0 = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode;
+        const riga = n0 && n0.closest ? n0.closest(SEL_RIGHE_EST) : null;
+        const r = document.createRange();
+        if(riga && el.contains(riga)){ r.selectNodeContents(riga); r.setEnd(sel.anchorNode, sel.anchorOffset);
+          cur = {testo: riga.textContent, i: righe.indexOf(riga), off: r.toString().length}; }
+        else { r.selectNodeContents(el); r.setEnd(sel.anchorNode, sel.anchorOffset); cur = {tot: r.toString().length}; }
+      }catch(e){ cur = null; }
+    }
+    const col = el.closest('.col-doc'); const sc = col ? col.scrollTop : null;
+    el.innerHTML = v;
+    emessi.current = [v];
+    const metti = (cont, off) => {
+      const w = document.createTreeWalker(cont, NodeFilter.SHOW_TEXT); let n, resto = off;
+      while((n = w.nextNode())){ if(resto <= n.textContent.length){ const r = document.createRange(); r.setStart(n, resto); r.collapse(true); sel.removeAllRanges(); sel.addRange(r); return true; } resto -= n.textContent.length; }
+      const r = document.createRange(); r.selectNodeContents(cont); r.collapse(false); sel.removeAllRanges(); sel.addRange(r); return true;
+    };
+    if(cur){
+      try{
+        if(cur.testo != null){
+          const righe = Array.from(el.querySelectorAll(SEL_RIGHE_EST));
+          const uguali = righe.map((x, k)=>[x, k]).filter(([x])=>x.textContent === cur.testo);
+          let dove = null;
+          if(uguali.length) dove = uguali.sort((a, b)=>Math.abs(a[1] - cur.i) - Math.abs(b[1] - cur.i))[0][0];
+          else if(righe.length) dove = righe[Math.min(Math.max(cur.i, 0), righe.length - 1)];
+          if(dove) metti(dove, Math.min(cur.off, dove.textContent.length));
+        } else metti(el, cur.tot);
+      }catch(e){}
+    }
+    if(col && sc != null) col.scrollTop = sc;
+    try{ registra(v, true); }catch(e){}
+  };
+  useEffect(()=>{
+    const reg = window.__rtApplica = window.__rtApplica || {};
+    const f = (html) => { if(docNelDom.current === docKey) applicaEsterno(html); };
+    reg[docKey] = f;
+    return ()=>{ if(reg[docKey] === f) delete reg[docKey]; };
+  }, [docKey]);
+  useEffect(()=>{
+    const el = ref.current;
+    if(!el || docNelDom.current !== docKey) return;
+    const v = value || '';
+    if(emessi.current.includes(v) || v === el.innerHTML) return;
+    applicaEsterno(v);
+  }, [value]);
   const STILE_CMD = {
     bold: {fontWeight:'bold'}, italic: {fontStyle:'italic'}, underline: {textDecoration:'underline'}
   };
@@ -2991,6 +3422,7 @@ function RichText({value, onChange, placeholder, docKey}){
   };
 
   const raggruppa = () => {
+    try{ sistemaGruppi(); }catch(err){}
     srotolaConSelezione();                       // il testo incollato chiuso in un <div> unico va aperto prima
     const sel = window.getSelection();
     const r = (sel && sel.rangeCount) ? sel.getRangeAt(0) : null;
@@ -3097,6 +3529,7 @@ function RichText({value, onChange, placeholder, docKey}){
     });
   };
   const sciogli = () => {
+    try{ sistemaGruppi(); }catch(err){}
     /* selezione che prende più gruppi (anche tutto il documento con Ctrl/Cmd+A) o il titolo di un gruppo:
        li sciolgo tutti, interi. Prima ne scioglieva al massimo uno e gli altri restavano con la freccetta. */
     const s0 = window.getSelection();
@@ -4559,6 +4992,9 @@ function RichText({value, onChange, placeholder, docKey}){
   /* copia formato del testo: grassetto, corsivo, colore, evidenziatore */
   const fmtTesto = useRef(null);
   const pennelloTimer = useRef(null);
+  const penGiu = useRef(false);                    // il trascinamento è partito dentro al testo
+  const applicaRef = useRef(null);
+  const pennelloPoi = (ms) => { clearTimeout(pennelloTimer.current); pennelloTimer.current = setTimeout(()=>{ if(applicaRef.current) applicaRef.current(true); }, ms); };
   const [fmtTPreso,setFmtTPreso] = useState(false);
   const fmtTPresoRef = useRef(false);
   useEffect(()=>{ fmtTPresoRef.current = fmtTPreso; },[fmtTPreso]);
@@ -5015,6 +5451,22 @@ function RichText({value, onChange, placeholder, docKey}){
     if(!ref.current.contains(sel.getRangeAt(0).commonAncestorContainer)) return;
     if(pennelloSulTesto(f)) dopoAverApplicato();      // una passata sola, salvo quando è agganciato
   };
+
+  applicaRef.current = incollaFormatoTesto;
+  /* col pennello carico: se il mouse viene lasciato FUORI dal riquadro del testo (succede spesso
+     col trackpad del Mac, trascinando oltre la fine della riga) il formato si applica lo stesso */
+  useEffect(()=>{
+    if(!fmtTPreso) return;
+    const su = (e) => {
+      if(!penGiu.current) return;
+      penGiu.current = false;
+      if(ref.current && ref.current.contains(e.target)) return;     // dentro ci pensa già onMouseUp
+      const sl = window.getSelection();
+      if(sl && sl.rangeCount && !sl.isCollapsed && ref.current && ref.current.contains(sl.getRangeAt(0).commonAncestorContainer)){ salvaRange(); pennelloPoi(320); }
+    };
+    window.addEventListener('mouseup', su, true);
+    return ()=>window.removeEventListener('mouseup', su, true);
+  },[fmtTPreso]);
 
   /* cronologia delle modifiche: tenuta dall'app, così funziona anche dopo il salvataggio */
   const storia = useRef({stack:[], i:-1, bloccato:false, timer:null, doc:null});
@@ -5855,9 +6307,10 @@ function RichText({value, onChange, placeholder, docKey}){
             </>); })()}
         </div>
       </>)}
-      <div ref={ref} className={'rt'+(modo==='sel'?' modo-sel':'')+(fmtTPreso?' col-pennello':'')} contentEditable suppressContentEditableWarning autoCapitalize="sentences"
+      <div ref={ref} className={'rt'+(modo==='sel'?' modo-sel':'')+(fmtTPreso?' col-pennello':'')} contentEditable={!ro} suppressContentEditableWarning autoCapitalize="sentences"
         onMouseDown={e=>{
           clearTimeout(pennelloTimer.current);
+          penGiu.current = e.button === 0;
           // clic su una foto (non su un disegno): la scelgo e compare la sua barra
           if(e.target.tagName === 'IMG' && !e.target.closest('figure.schizzo') && !e.target.closest('td,th')){
             e.preventDefault(); scegliImg(e.target); return;
@@ -6023,7 +6476,9 @@ function RichText({value, onChange, placeholder, docKey}){
           if(navigaTabella(e)) return;
           scorciatoiaElenco(e);
         }}
-        onKeyUp={()=>{ checkCtx(); salvaRange(); }}
+        onKeyUp={e=>{ checkCtx(); salvaRange();
+          // selezione fatta con Maiusc+frecce: lasciando Maiusc il pennello si applica
+          if(fmtTPresoRef.current && e.key === 'Shift'){ const sl = window.getSelection(); if(sl && !sl.isCollapsed) pennelloPoi(150); } }}
         onMouseUp={e=>{
           trascina.current = false;
           checkCtx(); salvaRange();
@@ -6031,8 +6486,8 @@ function RichText({value, onChange, placeholder, docKey}){
           /* col pennello aspetto un attimo: se arriva un secondo o terzo clic (parola o riga intera)
              il formato va sulla selezione finale, non sulla prima parola */
           if(fmtTPreso){
-            clearTimeout(pennelloTimer.current);
-            pennelloTimer.current = setTimeout(()=>incollaFormatoTesto(true), 320);
+            penGiu.current = false;
+            pennelloPoi(320);
           }
         }}
         onTouchEnd={()=>{
@@ -6094,6 +6549,10 @@ function RichText({value, onChange, placeholder, docKey}){
           // il testo arriva con il suo formato: grassetti, colori, elenchi e collegamenti restano
           if(html && html.trim()) document.execCommand('insertHTML', false, ripulisciIncollato(html));
           else document.execCommand('insertText', false, testoPiano);
+          /* un gruppo copiato da un altro documento: il browser incollandolo spesso gli toglie il contenitore
+             e restano titolo e contenuto "sciolti" (freccetta visibile ma niente apri/chiudi/sciogli).
+             Li rimetto insieme subito, non solo alla prossima apertura del documento. */
+          if(html && /grp/.test(html)){ try{ srotolaContenitori(); sistemaGruppi(); sistemaVociSciolte(); rigaSottoGruppi(); }catch(err){} }
           emit();
         }}
       />
@@ -6112,6 +6571,9 @@ function RichText({value, onChange, placeholder, docKey}){
    Ora la posizione della pagina viene rimessa com'era e l'altezza cambia solo se serve davvero. */
 function adattaAltezza(el){
   if(!el) return;
+  // campo nascosto (parte del documento richiusa): adesso misurerebbe 0 e resterebbe schiacciato;
+  // lo misuro quando torna visibile (vedi ResizeObserver in AutoLine)
+  if(!el.getClientRects().length) return;
   const x = window.scrollX, y = window.scrollY;
   const col = el.closest && el.closest('.col-doc');
   const yc = col ? col.scrollTop : 0;
@@ -6129,6 +6591,14 @@ function AutoLine({value, onChange, placeholder, className, onEnter, autofocus})
   const fit = () => adattaAltezza(ref.current);
   useEffect(fit, [value]);
   useEffect(()=>{ const h=()=>fit(); window.addEventListener('resize',h); return ()=>window.removeEventListener('resize',h); },[]);
+  // quando il campo ricompare (parte riaperta) o cambia larghezza, rimisuro l'altezza
+  useEffect(()=>{
+    if(!ref.current || !window.ResizeObserver) return;
+    let w = -1;
+    const ro = new ResizeObserver(en=>{ const nw = Math.round(en[0].contentRect.width); if(nw !== w){ w = nw; fit(); } });
+    ro.observe(ref.current);
+    return ()=>ro.disconnect();
+  },[]);
   useEffect(()=>{
     if(autofocus && ref.current){
       ref.current.focus({preventScroll:true});
@@ -6938,15 +7408,242 @@ const caricaFortune = () => {
       s.onerror = () => { fsPromessa = null; s.remove(); ko(new Error('rete')); };
       document.head.appendChild(s);
     };
-    // la scarico come testo per cambiare il carattere predefinito (Arial al posto di Times New Roman)
-    fetch(FS_BASE + 'index.umd.min.js').then(r=>{ if(!r.ok) throw new Error('http'); return r.text(); }).then(t=>{
+    // la scarico come testo per adattarla (carattere, italiano, zoom, griglia…). Indirizzo con "?it=2": così non prendo
+    // una vecchia copia salvata dal telefono in una forma che non si può leggere (quella faceva saltare griglia e zoom)
+    const scarica = (u) => fetch(u, {mode: 'cors', cache: 'no-cache'}).then(r=>{ if(!r.ok || r.type === 'opaque') throw new Error('http'); return r.text(); });
+    scarica(FS_BASE + 'index.umd.min.js?it=2').catch(()=>scarica(FS_BASE + 'index.umd.min.js?it=2&t=' + Date.now())).then(t=>{
       t = t.split('fontarray:["Times New Roman","Arial"').join('fontarray:["Arial","Times New Roman"')
            .split('fontjson:{"times new roman":0,arial:1').join('fontjson:{"times new roman":1,arial:0');
+      // la libreria crea gli id dei fogli nuovi con una funzione di Node che nel browser non c'è (il "+" dei fogli bloccava tutto):
+      // uso quella del browser
+      t = t.split('r.default.randomFillSync(St)').join('crypto.getRandomValues(St)');
+      // cambiando foglio la libreria chiama il nostro aggancio (chi è su quale foglio) da una bozza già chiusa e va in errore:
+      // le passo direttamente la funzione
+      t = t.split('e.hooks.afterActivateSheet&&setTimeout(function(){var a,n;null===(a=(n=e.hooks).afterActivateSheet)||void 0===a||a.call(n,t)})')
+           .join('(function(f){f&&setTimeout(function(){f(t)})})(e.hooks.afterActivateSheet)');
+      // quando la libreria ricostruisce l'elenco di chi dipende da chi, legge le formule di tutti i fogli dalla tabella
+      // del foglio aperto: così le formule che puntano ad altri fogli (es. Scenari ← Ipotesi) non si aggiornavano.
+      // Le faccio leggere ognuna dal proprio foglio
+      t = t.split('e.formulaCache.formulaCellInfoMap={},hn(e,c,l))').join('e.formulaCache.formulaCellInfoMap={},hn(e,c))');
+      // all'apertura la libreria legge le formule foglio per foglio, quando i fogli successivi non sono ancora pronti: i collegamenti
+      // verso un foglio che viene dopo (es. Scenari → Ipotesi) andavano persi. Prima preparo tutti i fogli, poi leggo le formule
+      // le formule con INDEX(…) venivano trattate come INDIRETTO/SCARTO e restavano senza collegamenti (non si aggiornavano):
+      // INDEX con intervalli scritti si legge come le altre
+      t = t.split('||i.indexOf("INDEX(")>-1,u=[]').join(',u=[]');
+      // calcoli come in Excel: cella vuota = 0 nei conti e "" nei confronti, VERO/FALSO = 1/0, testo confrontato senza maiuscole
+      t = t.split('function q(e){var t;return"number"==typeof e?t=e:"string"==typeof e&&(t=e.indexOf(".")>-1?parseFloat(e):parseInt(e,10)),t}')
+           .join('function q(e){var t;return"number"==typeof e?t=e:"string"==typeof e?t=""===e?0:e.indexOf(".")>-1?parseFloat(e):parseInt(e,10):null==e?t=0:"boolean"==typeof e&&(t=e?1:0),t}');
+      const XV = 'window.__xlV=window.__xlV||function(e,t){return null==e||""===e&&"number"==typeof t?"string"==typeof t?"":"boolean"==typeof t?!1:0:e};';
+      t = t.split('function B(e,t){return e===t}').join('function B(e,t){' + XV + 'var a=__xlV(e,t),n=__xlV(t,e);return"string"==typeof a&&"string"==typeof n?a.toLowerCase()===n.toLowerCase():a===n}')
+           .split('function xe(e,t){return e!==t}').join('function xe(e,t){' + XV + 'var a=__xlV(e,t),n=__xlV(t,e);return"string"==typeof a&&"string"==typeof n?a.toLowerCase()!==n.toLowerCase():a!==n}')
+           .split('function fe(e,t){return e>t}').join('function fe(e,t){' + XV + 'return __xlV(e,t)>__xlV(t,e)}')
+           .split('function he(e,t){return e>=t}').join('function he(e,t){' + XV + 'return __xlV(e,t)>=__xlV(t,e)}')
+           .split('function ge(e,t){return t>e}').join('function ge(e,t){' + XV + 'return __xlV(t,e)>__xlV(e,t)}')
+           .split('function ve(e,t){return t>=e}').join('function ve(e,t){' + XV + 'return __xlV(t,e)>=__xlV(e,t)}');
+      t = t.split('l=M(e,r,n);hn(e,r.calcChain,l||void 0)})}').join('l=M(e,r,n)}),n.forEach(function(t){var r=e.luckysheetfile[Ji(e,t.id)];r&&hn(e,r.calcChain)})}');
+      // CONFRONTA (MATCH) esatto: la libreria cercava il testo "dentro" le celle e lo leggeva come espressione regolare, così
+      // "Gin" trovava "Gin base…", le parentesi rompevano la ricerca e una cella vuota/numerica dava #ERROR!. Ora fa come Excel
+      // (uguale, senza maiuscole, con i jolly * ? e ~)
+      window.__xlConfronta = window.__xlConfronta || function(p, s){
+        if(s == null || typeof s === 'object') return false;
+        s = String(s); p = String(p);
+        if(!/[*?~]/.test(p)) return p.toLowerCase() === s.toLowerCase();
+        let x = '';
+        for(let i = 0; i < p.length; i++){ const ch = p[i];
+          if(ch === '~' && i + 1 < p.length){ x += p[++i].replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&'); }
+          else if(ch === '*') x += '[\\s\\S]*'; else if(ch === '?') x += '[\\s\\S]';
+          else x += ch.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&'); }
+        try { return new RegExp('^' + x + '$', 'i').test(s); } catch(err){ return false; }
+      };
+      t = t.split('if(e=e.replace(/\\?/g,"."),t[l].toLowerCase().match(e.toLowerCase()))return l+1').join('if(window.__xlConfronta(e,t[l]))return l+1');
+      // SOMMA.SE: come Excel salta celle vuote e testo nell'intervallo da sommare (prima il totale diventava #VALORE!)
+      t = t.split('if(r)n+=o;else{var c=[Q.createToken(o,Q.TOKEN_TYPE_LITERAL)].concat(l);n+=Q.compute(c)?u:0}')
+           .join('if(r)n+="number"==typeof u?u:0;else{var c=[Q.createToken(o,Q.TOKEN_TYPE_LITERAL)].concat(l);n+=Q.compute(c)&&"number"==typeof u?u:0}');
+      // scegliere le celle da programma (es. dopo "Media"): React a volte ripete l'operazione e la libreria modificava la selezione
+      // già "congelata" → pagina bianca. Le passo ogni volta una copia nuova
+      t = t.split('return t(function(t){return xo.setSelection(t,e,a)})').join('return t(function(t){return xo.setSelection(t,JSON.parse(JSON.stringify(e)),a)})');
+      // testo più lungo della colonna: come in Excel continua nelle celle vuote accanto (la libreria lo faceva solo con
+      // "Testo: estendi" impostato a mano; ora è il comportamento normale, i numeri restano nella loro cella)
+      t = t.split('x.isNil(d.mc)&&"1"===d.tb)').join('x.isNil(d.mc)&&("1"===d.tb||null==d.tb&&!(d.ct&&"n"===d.ct.t)))')
+           .split('"1"===(null==N?void 0:N.tb)&&Y.colIn').join('null!=N&&("1"===N.tb||null==N.tb&&!(N.ct&&"n"===N.ct.t))&&Y.colIn')
+           .split('value:"wrap"}],se=me[0];').join('value:"wrap"}],se=me[1];')
+           // una cella accanto con un numero (anche 0) è piena: il testo si ferma lì invece di finirci sopra
+           .split('var o=i[e][a];if(o&&(!x.isEmpty(o.v)||o.mc))return{success:!1,r:e,c:a}').join('var o=i[e][a];if(o&&(null!=o.v&&""!==o.v||o.mc||o.ct&&"inlineStr"===o.ct.t))return{success:!1,r:e,c:a}');
+      // numeri mostrati all'italiana (1.264,36) nelle celle
+      t = t.split('e instanceof Object?x.isNil(w=e.m)&&(w=e.v):w=e,x.isEmpty(w))return null;').join('e instanceof Object?(x.isNil(w=e.m)&&(w=e.v),w=window.__xlIt?window.__xlIt(w,e):w):w=e,x.isEmpty(w))return null;');
+      // come Excel: senza allineamento scelto, i numeri vanno a destra e il testo a sinistra
+      t = t.split('var l="ht"===t?"1":"0";').join('var l="ht"===t?(e&&("number"==typeof e.v||e.ct&&"n"===e.ct.t&&null!=e.v&&""!==e.v)&&!(e.ct&&("s"===e.ct.t||"@"===e.ct.fa))?"2":"1"):"0";');
+      XL_TRADUZIONI.forEach(([da, a])=>{ t = t.split(da).join(a); });
+      // zoom del foglio con le dita / il trackpad: espongo window.__fsZoom = {ora, metti(valore)} dal comando zoom della libreria
+      t = t.split('return l.default.createElement("aside",{title:"Zoom settings"').join(
+        'window.__fsZoom={ora:t.zoomRatio||1,metti:function(z){z=Math.max(.3,Math.min(3,Math.round(z*100)/100));n(function(c){var a=Ji(c,c.currentSheetId);null!=a&&(c.luckysheetfile[a].zoomRatio=z,c.zoomRatio=z)},{noHistory:!0})},' +
+        // griglia del foglio: accesa / spenta (si salva nel foglio, come in Excel "Visualizza → Griglia")
+        'griglia:t.showGridLines!==!1,metteGriglia:function(v){n(function(c){c.showGridLines=!!v;var a=Ji(c,c.currentSheetId);null!=a&&(c.luckysheetfile[a].showGridLines=v?1:0)})}};' +
+        'return l.default.createElement("aside",{title:"Zoom settings"');
       metti(URL.createObjectURL(new Blob([t], {type:'text/javascript'})));
-    }).catch(()=>metti(FS_BASE + 'index.umd.min.js'));
+    }).catch(()=>{ window.__fsNonAdattata = true; metti(FS_BASE + 'index.umd.min.js'); });
   });
   return fsPromessa;
 };
+/* scorciatoie da tastiera come in Excel per Windows (su Mac vanno con Cmd o Ctrl, Option al posto di Alt).
+   Quelle che la libreria ha già (copia, incolla, annulla, grassetto, Ctrl+frecce, Ctrl+D/R, cerca…) restano sue. */
+const XL_TASTI = [
+  ['Spostarsi e scegliere', [
+    ['Frecce', 'una cella'], ['Ctrl + frecce', 'fino all\'ultima cella piena'], ['Maiusc + frecce', 'allarga la selezione'],
+    ['Ctrl + Maiusc + frecce', 'allarga fino all\'ultima cella piena'], ['Ctrl + Home', 'vai in A1'], ['Ctrl + Fine', 'vai all\'ultima cella usata'],
+    ['Invio / Tab', 'cella sotto / a destra'], ['Maiusc + Spazio', 'tutta la riga'], ['Ctrl + Spazio', 'tutta la colonna'], ['Ctrl + A', 'tutto il foglio']]],
+  ['Scrivere', [
+    ['F2', 'modifica la cella'], ['Esc', 'annulla quello che stai scrivendo'], ['Canc', 'svuota le celle'],
+    ['Ctrl + ;', 'data di oggi'], ['Ctrl + Maiusc + ;', 'ora di adesso'], ['Alt + =', 'somma automatica'],
+    ['Ctrl + D', 'copia la cella di sopra in giù'], ['Ctrl + R', 'copia la cella a sinistra verso destra']]],
+  ['Formato', [
+    ['Ctrl + B', 'grassetto'], ['Ctrl + I', 'corsivo'], ['Ctrl + U', 'sottolineato'], ['Ctrl + 5', 'barrato'],
+    ['Ctrl + Maiusc + 4 ($)', 'euro, con 2 decimali'], ['Ctrl + Maiusc + 5 (%)', 'percentuale'],
+    ['Ctrl + Maiusc + 1 (!)', 'numero con 2 decimali'], ['Ctrl + Maiusc + 6', 'formato normale']]],
+  ['Righe e colonne', [
+    ['Ctrl + +', 'inserisci righe (o colonne) prima della selezione'], ['Ctrl + -', 'elimina le righe (o colonne) selezionate'],
+    ['Ctrl + 9', 'nascondi le righe'], ['Ctrl + 0', 'nascondi le colonne'], ['Ctrl + Maiusc + 9', 'mostra le righe nascoste'], ['Ctrl + Maiusc + 0', 'mostra le colonne nascoste']]],
+  ['Modifica', [
+    ['Ctrl + C / X / V', 'copia / taglia / incolla'], ['Ctrl + Z', 'annulla'], ['Ctrl + Y', 'ripeti'],
+    ['Ctrl + F', 'cerca'], ['Ctrl + H', 'sostituisci'], ['Ctrl + S', 'si salva da solo'], ['Ctrl + Maiusc + G', 'mostra / nascondi la griglia'], ['Ctrl + /', 'questo elenco']]],
+];
+/* il nastro: ogni scheda mostra i suoi comandi della barra (come Home / Inserisci / Formule / Dati / Visualizza di Excel) */
+const XL_SCHEDE = [
+  ['home', 'Home', ['undo', 'redo', '|', 'format-painter', 'clear-format', '|', 'font', '|', 'font-size', '|', 'bold', 'italic', 'underline', 'strike-through', '|',
+    'font-color', 'background', 'border', '|', 'horizontal-align', 'vertical-align', 'text-wrap', 'text-rotation', 'merge-cell', '|',
+    'format', 'currency-format', 'percentage-format', 'number-decrease', 'number-increase', '|', 'conditionFormat', 'search']],
+  ['inserisci', 'Inserisci', ['undo', 'redo', '|', 'image', 'link', 'comment', '|', 'quick-formula']],
+  ['formule', 'Formule', ['undo', 'redo', '|', 'quick-formula']],
+  ['dati', 'Dati', ['undo', 'redo', '|', 'filter', 'dataVerification', 'splitColumn', 'locationCondition', '|', 'search']],
+  ['visualizza', 'Visualizza', ['undo', 'redo', '|', 'freeze', '|', 'screenshot']],
+];
+/* le formule principali: nome italiano (come in Excel italiano), nome inglese, cosa fa, esempio.
+   Nel foglio puoi scriverle in italiano con il ; (=SOMMA(A1:A5), =SE(B2>10;"sì";"no")) o in inglese con la virgola. */
+const XL_FORMULE = [
+  ['Calcoli', [
+    ['SOMMA', 'SUM', 'somma i numeri', '=SOMMA(A1:A10)'], ['MEDIA', 'AVERAGE', 'media dei numeri', '=MEDIA(B2:B20)'],
+    ['MAX', 'MAX', 'il numero più grande', '=MAX(C2:C30)'], ['MIN', 'MIN', 'il numero più piccolo', '=MIN(C2:C30)'],
+    ['CONTA.NUMERI', 'COUNT', 'quante celle con un numero', '=CONTA.NUMERI(A:A)'], ['CONTA.VALORI', 'COUNTA', 'quante celle non vuote', '=CONTA.VALORI(A2:A100)'],
+    ['CONTA.VUOTE', 'COUNTBLANK', 'quante celle vuote', '=CONTA.VUOTE(A2:A100)'], ['PRODOTTO', 'PRODUCT', 'moltiplica i numeri', '=PRODOTTO(B2;C2)'],
+    ['MATR.SOMMA.PRODOTTO', 'SUMPRODUCT', 'somma dei prodotti (es. quantità × prezzo)', '=MATR.SOMMA.PRODOTTO(B2:B20;C2:C20)'],
+    ['ARROTONDA', 'ROUND', 'arrotonda ai decimali voluti', '=ARROTONDA(A1;2)'], ['ARROTONDA.PER.ECC', 'ROUNDUP', 'arrotonda per eccesso', '=ARROTONDA.PER.ECC(A1;0)'],
+    ['ARROTONDA.PER.DIF', 'ROUNDDOWN', 'arrotonda per difetto', '=ARROTONDA.PER.DIF(A1;0)'], ['ASS', 'ABS', 'valore senza segno', '=ASS(A1)'],
+    ['RESTO', 'MOD', 'resto della divisione', '=RESTO(A1;2)'], ['MEDIANA', 'MEDIAN', 'valore centrale', '=MEDIANA(B2:B20)']]],
+  ['Con condizioni', [
+    ['SE', 'IF', 'se è vero fa una cosa, se no un\'altra', '=SE(B2>100;"sopra";"sotto")'], ['SE.ERRORE', 'IFERROR', 'se c\'è un errore mostra altro', '=SE.ERRORE(A1/B1;0)'],
+    ['E', 'AND', 'vere tutte le condizioni', '=E(A1>0;B1>0)'], ['O', 'OR', 'vera almeno una', '=O(A1="bar";A1="cucina")'], ['NON', 'NOT', 'il contrario', '=NON(A1>0)'],
+    ['SOMMA.SE', 'SUMIF', 'somma solo le righe che rispettano una condizione', '=SOMMA.SE(F2:F40;"DRINK";E2:E40)'],
+    ['SOMMA.PIÙ.SE', 'SUMIFS', 'somma con più condizioni', '=SOMMA.PIÙ.SE(E2:E40;F2:F40;"VINO";E2:E40;">5")'],
+    ['CONTA.SE', 'COUNTIF', 'conta le celle che rispettano una condizione', '=CONTA.SE(F2:F40;"SHOT")'],
+    ['CONTA.PIÙ.SE', 'COUNTIFS', 'conta con più condizioni', '=CONTA.PIÙ.SE(F2:F40;"DRINK";E2:E40;">=7")'],
+    ['MEDIA.SE', 'AVERAGEIF', 'media con una condizione', '=MEDIA.SE(F2:F40;"VINO";E2:E40)']]],
+  ['Cercare', [
+    ['CERCA.VERT', 'VLOOKUP', 'cerca un valore nella prima colonna e restituisce un\'altra colonna', '=CERCA.VERT("PALOMA";D6:E40;2;FALSO)'],
+    ['CERCA.ORIZZ', 'HLOOKUP', 'come CERCA.VERT ma per righe', '=CERCA.ORIZZ("Gen";A1:M2;2;FALSO)'],
+    ['INDICE', 'INDEX', 'il valore in una posizione', '=INDICE(E6:E40;3)'], ['CONFRONTA', 'MATCH', 'in che posizione si trova un valore', '=CONFRONTA("PALOMA";D6:D40;0)']]],
+  ['Testo', [
+    ['CONCATENA', 'CONCATENATE', 'unisce testi', '=CONCATENA(A1;" ";B1)'], ['SINISTRA', 'LEFT', 'i primi caratteri', '=SINISTRA(A1;3)'],
+    ['DESTRA', 'RIGHT', 'gli ultimi caratteri', '=DESTRA(A1;2)'], ['STRINGA.ESTRAI', 'MID', 'caratteri in mezzo', '=STRINGA.ESTRAI(A1;2;3)'],
+    ['LUNGHEZZA', 'LEN', 'quanti caratteri', '=LUNGHEZZA(A1)'], ['MAIUSC', 'UPPER', 'in maiuscolo', '=MAIUSC(A1)'], ['MINUSC', 'LOWER', 'in minuscolo', '=MINUSC(A1)'],
+    ['ANNULLA.SPAZI', 'TRIM', 'toglie gli spazi in più', '=ANNULLA.SPAZI(A1)'], ['SOSTITUISCI', 'SUBSTITUTE', 'sostituisce un testo', '=SOSTITUISCI(A1;"vecchio";"nuovo")'],
+    ['TESTO', 'TEXT', 'numero o data come testo formattato', '=TESTO(A1;"0.00")'], ['VALORE', 'VALUE', 'testo in numero', '=VALORE(A1)']]],
+  ['Date', [
+    ['OGGI', 'TODAY', 'la data di oggi', '=OGGI()'], ['ADESSO', 'NOW', 'data e ora di adesso', '=ADESSO()'], ['DATA', 'DATE', 'crea una data', '=DATA(2026;12;24)'],
+    ['ANNO', 'YEAR', 'l\'anno di una data', '=ANNO(A1)'], ['MESE', 'MONTH', 'il mese', '=MESE(A1)'], ['GIORNO', 'DAY', 'il giorno', '=GIORNO(A1)'],
+    ['GIORNO.SETTIMANA', 'WEEKDAY', 'giorno della settimana (1 = domenica)', '=GIORNO.SETTIMANA(A1)'], ['GIORNI', 'DAYS', 'giorni tra due date', '=GIORNI(B1;A1)']]],
+];
+const XL_IT_EN = {'CONTA.SE':'COUNTIF','CONTA.PIÙ.SE':'COUNTIFS','CONTA.PIU.SE':'COUNTIFS','SOMMA.SE':'SUMIF','SOMMA.PIÙ.SE':'SUMIFS','SOMMA.PIU.SE':'SUMIFS',
+  'MEDIA.SE':'AVERAGEIF','MEDIA.PIÙ.SE':'AVERAGEIFS','MEDIA.PIU.SE':'AVERAGEIFS','RANGO':'RANK','GRANDE':'LARGE','PICCOLO':'SMALL','SUBTOTALE':'SUBTOTAL',
+  'RADQ':'SQRT','POTENZA':'POWER','TROVA':'FIND','RICERCA':'SEARCH','RIPETI':'REPT','VAL.VUOTO':'ISBLANK','VAL.NUMERO':'ISNUMBER','VAL.TESTO':'ISTEXT','VAL.ERRORE':'ISERROR',
+  'INT':'INT','CASUALE':'RAND','CASUALE.TRA':'RANDBETWEEN','SCEGLI':'CHOOSE','RIF.RIGA':'ROW','RIF.COLONNA':'COLUMN','RIGHE':'ROWS','COLONNE':'COLUMNS','MEDIA.VALORI':'AVERAGEA'};
+XL_FORMULE.forEach(([, fs])=>fs.forEach(([it, en])=>{ XL_IT_EN[it] = en; }));
+/* =SOMMA(A1;B1) → =SUM(A1,B1): nomi italiani in inglese; con il ; i decimali con la virgola diventano col punto.
+   I testi tra virgolette e i nomi dei fogli tra apici restano come sono. null = niente da cambiare. */
+function xlFormulaInglese(f){
+  if(typeof f !== 'string' || f.charAt(0) !== '=') return null;
+  const senzaTesti = f.replace(/"[^"]*"/g, '').replace(/'[^']*'/g, '');
+  const pv = senzaTesti.indexOf(';') >= 0;
+  let out = '', i = 0, cambiato = false;
+  while(i < f.length){
+    const ch = f.charAt(i), prima = i ? f.charAt(i - 1) : '';
+    if(ch === '"' || ch === "'"){ const j = f.indexOf(ch, i + 1); const k = j < 0 ? f.length : j + 1; out += f.slice(i, k); i = k; continue; }
+    if(/[A-Za-zÀ-ÿ_]/.test(ch) && !/[A-Za-zÀ-ÿ0-9_.$]/.test(prima)){
+      const m = /^[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_.]*/.exec(f.slice(i))[0];
+      const dopo = f.charAt(i + m.length), up = m.toUpperCase();
+      if(dopo === '(' && XL_IT_EN[up] && XL_IT_EN[up] !== up){ out += XL_IT_EN[up]; cambiato = true; }
+      else if(dopo !== '(' && (up === 'VERO' || up === 'FALSO')){ out += up === 'VERO' ? 'TRUE' : 'FALSE'; cambiato = true; }
+      else out += m;
+      i += m.length; continue;
+    }
+    if(pv && ch === ';'){ out += ','; cambiato = true; i++; continue; }
+    if(pv && ch === ',' && /\d/.test(prima) && /\d/.test(f.charAt(i + 1))){ out += '.'; cambiato = true; i++; continue; }
+    out += ch; i++;
+  }
+  return cambiato ? out : null;
+}
+/* numeri scritti all'italiana come testo ("2,5", "1.234,56", "3,50 €", "12,5%") → numeri veri */
+const XL_NUM_IT = /^\s*([-+]?)\s*(€\s*)?((?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?|,\d+)\s*(€|%)?\s*$/;
+function xlNumeroItaliano(v){
+  if(typeof v !== 'string') return null;
+  const m = XL_NUM_IT.exec(v); if(!m) return null;
+  const corpo = m[3], euro = !!m[2] || m[4] === '€', perc = m[4] === '%';
+  if(!/,/.test(corpo) && !/\.\d{3}/.test(corpo) && !euro && !perc) return null;     // "7" o "1.5" li capisce già da solo
+  if(/\./.test(corpo) && !/,/.test(corpo) && !/^\d{1,3}(\.\d{3})+$/.test(corpo)) return null;
+  let n = Number(corpo.replace(/\./g, '').replace(',', '.')); if(!isFinite(n)) return null;
+  if(m[1] === '-') n = -n;
+  if(perc) n = n / 100;
+  return {n, fa: euro ? '"€" #,##0.00' : perc ? '0.00%' : null};
+}
+/* passa il foglio aperto: formule in italiano → inglese, numeri all'italiana → numeri */
+function xlSistemaItaliano(api){
+  let sh = null; try{ sh = api.getSheet(); }catch(e){ return 0; }
+  let fatti = 0;
+  (sh && sh.celldata || []).forEach(x=>{
+    const c = x.v; if(!c || typeof c !== 'object') return;
+    try{
+      if(c.f){ const en = xlFormulaInglese(c.f); if(en){ api.setCellValue(x.r, x.c, en); fatti++; } return; }
+      if(c.qp === 1 || (c.ct && c.ct.fa === '@')) return;
+      const num = xlNumeroItaliano(c.v);
+      if(num){
+        const fa0 = c.ct && c.ct.fa && c.ct.fa !== 'General' ? c.ct.fa : null;
+        api.setCellValue(x.r, x.c, {v: num.n, ct: {fa: num.fa || fa0 || 'General', t: 'n'}}); fatti++;
+      }
+    }catch(e){}
+  });
+  return fatti;
+}
+/* barra della libreria in italiano (suggerimenti dei tasti, formati, menu del tasto destro, blocca riquadri) */
+const XL_TRADUZIONI = [
+  ['toolbar:{toolbar:"Toolbar",undo:"Undo",redo:"Redo","clear-format":"Clear Format","format-painter":"Format-Painter",paintFormat:"Paint format","currency-format":"Format as currency","percentage-format":"Format as percent","number-decrease":"Decrease decimal places","number-increase":"Increase decimal places",moreFormats:"More formats","border-all":"Border All","merge-all":"Merge All Cell",format:"Format",font:"Font","font-size":"Font size",bold:"Bold (Ctrl+B)",italic:"Italic (Ctrl+I)","strike-through":"Strikethrough (Alt+Shift+5)",underline:"Underline","font-color":"Font color","align-left":"Left aligned","align-center":"Horizontal Center","align-right":"Right aligned","align-top":"Top aligned","align-mid":"Vertical Center","align-bottom":"Bottom aligned",chooseColor:"choose color",resetColor:"Reset",customColor:"CUSTOM",alternatingColors:"Alternating colors",confirmColor:"OK",cancelColor:"Cancel",collapse:"Collapse",background:"Fill color",border:"Border",borderStyle:"Border style","merge-cell":"Merge cells",chooseMergeType:"Choose merge type",horizontalAlign:"Horizontal align",verticalAlign:"Vertical align",alignment:"Alignment",textWrap:"Text wrap",textWrapMode:"Text wrap mode",textRotate:"Text rotate",textRotateMode:"Text rotate mode",freeze:"Freeze",sort:"Sort",filter:"Filter",sortAndFilter:"Sort and filter",findAndReplace:"Find and replace","formula-sum":"SUM",autoSum:"Auto SUM",moreFunction:"More functions",conditionalFormat:"Conditional format",comment:"Comment",pivotTable:"Pivot Table",chart:"Chart",screenshot:"Screenshot",splitColumn:"Split text",insertImage:"Insert image",insertLink:"Insert link",dataVerification:"Data verification",protection:"Protect the sheet",clearText:"Clear color",noColorSelectedText:"No color is selected",toolMore:"More",toolLess:"Less",toolClose:"Close",toolMoreTip:"More features",moreOptions:"More options",cellFormat:"Cell format config",print:"Print"}',
+   'toolbar:{toolbar:"Barra",undo:"Annulla (Ctrl+Z)",redo:"Ripeti (Ctrl+Y)","clear-format":"Cancella formato","format-painter":"Copia formato",paintFormat:"Copia formato","currency-format":"Formato euro (Ctrl+Maiusc+4)","percentage-format":"Formato percentuale (Ctrl+Maiusc+5)","number-decrease":"Meno decimali","number-increase":"Più decimali",moreFormats:"Altri formati","border-all":"Tutti i bordi","merge-all":"Unisci tutto",format:"Formato numero",font:"Carattere","font-size":"Dimensione",bold:"Grassetto (Ctrl+B)",italic:"Corsivo (Ctrl+I)","strike-through":"Barrato (Ctrl+5)",underline:"Sottolineato (Ctrl+U)","font-color":"Colore del testo","align-left":"A sinistra","align-center":"Al centro","align-right":"A destra","align-top":"In alto","align-mid":"In mezzo","align-bottom":"In basso",chooseColor:"scegli il colore",resetColor:"Togli",customColor:"PERSONALIZZATO",alternatingColors:"Righe a colori alterni",confirmColor:"OK",cancelColor:"Annulla",collapse:"Chiudi",background:"Colore di riempimento",border:"Bordi",borderStyle:"Stile del bordo","merge-cell":"Unisci celle",chooseMergeType:"Come unire",horizontalAlign:"Allineamento orizzontale",verticalAlign:"Allineamento verticale",alignment:"Allineamento",textWrap:"Testo a capo",textWrapMode:"Testo a capo",textRotate:"Ruota il testo",textRotateMode:"Ruota il testo",freeze:"Blocca riquadri",sort:"Ordina",filter:"Ordina e filtra",sortAndFilter:"Ordina e filtra",findAndReplace:"Trova e sostituisci (Ctrl+F)","formula-sum":"SOMMA",autoSum:"Somma automatica (Alt+=)",moreFunction:"Altre funzioni",conditionalFormat:"Formattazione condizionale",comment:"Commento",pivotTable:"Tabella pivot",chart:"Grafico",screenshot:"Foto delle celle",splitColumn:"Testo in colonne",insertImage:"Inserisci immagine",insertLink:"Inserisci collegamento",dataVerification:"Convalida dati",protection:"Proteggi il foglio",clearText:"Nessun colore",noColorSelectedText:"Nessun colore scelto",toolMore:"Altro",toolLess:"Meno",toolClose:"Chiudi",toolMoreTip:"Altri comandi",moreOptions:"Altre opzioni",cellFormat:"Formato celle",print:"Stampa"}'],
+  ['defaultFmt:function(e){return[{text:"Automatic",value:"General",example:""},{text:"Plain text",value:"@",example:""},{text:"",value:"split",example:""},{text:"Number",value:"##0.00",example:"1000.12"},{text:"Percent",value:"#0.00%",example:"12.21%"},{text:"Scientific",value:"0.00E+00",example:"1.01E+5"},{text:"",value:"split",example:""},{text:"Accounting",value:"".concat(e,"(0.00)"),example:"".concat(e,"(1200.09)")},{text:"Currency",value:"".concat(e,"0.00"),example:"".concat(e,"1200.09")},{text:"",value:"split",example:""},{text:"Date",value:"yyyy-MM-dd",example:"2017-11-29"},{text:"Time",value:"hh:mm AM/PM",example:"3:00 PM"},{text:"Time 24H",value:"hh:mm",example:"15:00"},{text:"Date time",value:"yyyy-MM-dd hh:mm AM/PM",example:"2017-11-29 3:00 PM"},{text:"Date time 24 H",value:"yyyy-MM-dd hh:mm",example:"2017-11-29 15:00"},{text:"",value:"split",example:""},{text:"Custom formats",',
+   'defaultFmt:function(e){return[{text:"Automatico",value:"General",example:""},{text:"Testo",value:"@",example:""},{text:"",value:"split",example:""},{text:"Numero",value:"#,##0.00",example:"1,000.12"},{text:"Numero intero",value:"#,##0",example:"1,000"},{text:"Percentuale",value:"0.00%",example:"12.21%"},{text:"",value:"split",example:""},{text:"Euro",value:\'"€" #,##0.00\',example:"€ 1,200.09"},{text:"Contabilità",value:"".concat(e,"(0.00)"),example:"".concat(e,"(1200.09)")},{text:"",value:"split",example:""},{text:"Data",value:"dd/MM/yyyy",example:"24/12/2026"},{text:"Ora",value:"hh:mm",example:"21:30"},{text:"Data e ora",value:"dd/MM/yyyy hh:mm",example:"24/12/2026 21:30"},{text:"Scientifico",value:"0.00E+00",example:"1.01E+5"},{text:"",value:"split",example:""},{text:"Altri formati",'],
+  ['rightclick:{copy:"Copy",copyAs:"Copy as",paste:"Paste",insert:"Insert",image:"Insert image",link:"Insert link",delete:"Delete",deleteCell:"Delete cell",deleteSelected:"Delete selected ",hide:"Hide",hideSelected:"Hide selected ",showHide:"Show hidden ",to:"Towards",left:"Left",right:"Right",top:"Above",bottom:"Below",moveLeft:"Move left",moveUp:"Move up",add:"Add",row:"Row",column:"Column",width:"Width",height:"Height",number:"Number",confirm:"Confirm",orderAZ:"Ascending sort",orderZA:"Descending sort",clearContent:"Clear content",',
+   'rightclick:{copy:"Copia",copyAs:"Copia come",paste:"Incolla",insert:"Inserisci",image:"Inserisci immagine",link:"Inserisci collegamento",delete:"Elimina",deleteCell:"Elimina celle",deleteSelected:"Elimina ",hide:"Nascondi",hideSelected:"Nascondi ",showHide:"Mostra ",to:"",left:"a sinistra",right:"a destra",top:"sopra",bottom:"sotto",moveLeft:"sposta a sinistra",moveUp:"sposta in su",add:"Aggiungi",row:"riga",column:"colonna",width:"Larghezza",height:"Altezza",number:"Numero",confirm:"Conferma",orderAZ:"Ordina dalla A alla Z",orderZA:"Ordina dalla Z alla A",clearContent:"Svuota",'],
+  ['findAndReplace:{find:"Find",replace:"Replace",goto:"Go to",location:"Location",formula:"Formula",date:"Date",number:"Number",string:"String",error:"Error",condition:"Condition",',
+   'findAndReplace:{find:"Trova",replace:"Sostituisci",goto:"Vai a",location:"Vai a celle speciali",formula:"Formule",date:"Date",number:"Numeri",string:"Testi",error:"Errori",condition:"Condizione",'],
+  ['freezen:{default:"Freeze",freezenRow:"First Row",freezenColumn:"First Column",freezenRC:"Both",freezenRowRange:"Freeze to current row",freezenColumnRange:"Freeze to current column",freezenRCRange:"Freeze to current cell",freezenCancel:"Cancel freezing",',
+   'freezen:{default:"Blocca",freezenRow:"Blocca la prima riga",freezenColumn:"Blocca la prima colonna",freezenRC:"Blocca riga e colonna",freezenRowRange:"Blocca fino a questa riga",freezenColumnRange:"Blocca fino a questa colonna",freezenRCRange:"Blocca fino a questa cella",freezenCancel:"Sblocca",'],
+];
+/* somma, media… con l'intervallo trovato da solo: le celle scelte, o i numeri sopra / a sinistra (come in Excel) */
+function xlFunzioneAuto(api, nome, avvisa){
+  let sel = null; try{ sel = api.getSelection(); }catch(e){}
+  if(!sel || !sel.length) return;
+  const s0 = sel[sel.length - 1], r1 = s0.row[0], r2 = s0.row[1], c1 = s0.column[0], c2 = s0.column[1];
+  const val = (r, c) => { try{ return api.getCellValue(r, c); }catch(e){ return null; } };
+  const num = (r, c) => { const v = val(r, c); return v !== null && v !== '' && !isNaN(Number(v)); };
+  let dove = null, da = null, a = null;
+  if(r2 > r1 && c1 === c2){ dove = [r2 + 1, c1]; da = xlNomeCol(c1) + (r1 + 1); a = xlNomeCol(c1) + (r2 + 1); }
+  else if(c2 > c1 && r1 === r2){ dove = [r1, c2 + 1]; da = xlNomeCol(c1) + (r1 + 1); a = xlNomeCol(c2) + (r1 + 1); }
+  else if(r1 > 0 && num(r1 - 1, c1)){ let r = r1 - 1; while(r >= 0 && num(r, c1)) r--; dove = [r1, c1]; da = xlNomeCol(c1) + (r + 2); a = xlNomeCol(c1) + r1; }
+  else if(c1 > 0 && num(r1, c1 - 1)){ let c = c1 - 1; while(c >= 0 && num(r1, c)) c--; dove = [r1, c1]; da = xlNomeCol(c + 1) + (r1 + 1); a = xlNomeCol(c1 - 1) + (r1 + 1); }
+  if(!dove){ if(avvisa) avvisa('Scegli le celle con i numeri (o mettiti sotto / a destra dei numeri) e riprova'); return; }
+  api.setCellValue(dove[0], dove[1], '=' + nome + '(' + da + ':' + a + ')');
+  try{ api.setSelection([{row:[dove[0], dove[0]], column:[dove[1], dove[1]]}]); }catch(e){}
+}
+const xlStaScrivendo = (area) => { const b = area && area.querySelector('.luckysheet-input-box'); return !!(b && b.style.zIndex && b.style.zIndex !== '-1'); };
+const xlNomeCol = (c) => { let s = ''; c++; while(c > 0){ const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; };
+const xlNuovoIdFoglio = () => 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const foglioExcelVuoto = (n) => ({ name: 'Foglio' + n, id: uid(), order: n - 1, status: n === 1 ? 1 : 0,
   row: EXCEL_RIGHE, column: EXCEL_COL, celldata: [], config: {} });
 const excelDaTesto = (s) => {
@@ -6979,6 +7676,18 @@ const excelTesto = (s) => {
   catch(e){ return ''; }
 };
 /* il foglio come tabella HTML: per Word, PDF e stampa (un blocco per ogni foglio con qualcosa dentro) */
+/* numeri all'italiana: punto per le migliaia e virgola per i decimali (1.264,36). Il valore resta lo stesso: cambia solo come si vede.
+   Non tocca date, ore e celle di testo */
+const xlFormatoData = (fa) => /[yYdDhHsS]|(^|[^0#?])m{1,5}([^0#?]|$)/.test(String(fa || '').replace(/"[^"]*"|\\.|\[[^\]]*\]/g, ''));
+const xlTestoItaliano = (s, cell) => {
+  if(typeof s !== 'string' || !cell || typeof cell !== 'object') return s;
+  const ct = cell.ct || {};
+  if(ct.t === 'd' || ct.t === 's' || ct.fa === '@' || ct.t === 'inlineStr') return s;
+  if(typeof cell.v !== 'number' && ct.t !== 'n') return s;
+  if(ct.fa && ct.fa !== 'General' && xlFormatoData(ct.fa)) return s;
+  return s.replace(/[.,]/g, ch => ch === '.' ? ',' : '.');
+};
+window.__xlIt = xlTestoItaliano;
 const excelHtml = (s) => {
   const e = x => String(x == null ? '' : x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   return excelDaTesto(s).filter(sh=>!sh.hide && (sh.celldata||[]).length).map((sh, i, tutti)=>{
@@ -7004,7 +7713,7 @@ const excelHtml = (s) => {
         if(v.it) st.push('font-style:italic');
         if(v.ht == 0) st.push('text-align:center'); else if(v.ht == 2) st.push('text-align:right');
         else if(v.ct && v.ct.t === 'n') st.push('text-align:right');
-        const val = v.m != null ? v.m : (v.v != null ? v.v : '');
+        const val = v.m != null ? xlTestoItaliano(v.m, v) : (v.v != null ? v.v : '');
         h += `<td${u ? ` rowspan="${u.rs}" colspan="${u.cs}"` : ''}${st.length ? ` style="${st.join(';')}"` : ''}>${e(val)}</td>`;
       }
       h += '</tr>';
@@ -7012,6 +7721,379 @@ const excelHtml = (s) => {
     return h + '</table>';
   }).join('');
 };
+/* ═══ Esportare un Excel scegliendo i fogli: file Excel vero (.xlsx) oppure PDF/Word ═══ */
+const xlFogliOrdinati = (s) => excelDaTesto(s).filter(sh=>!sh.hide).slice().sort((a,b)=>(+a.order||0)-(+b.order||0));
+const xlColonna = (c) => { let s = ''; c++; while(c > 0){ const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; };
+const xmlEsc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+const xlRgb = (c) => {
+  if(!c || typeof c !== 'string') return null; c = c.trim();
+  let m = c.match(/^#?([0-9a-f]{6})$/i); if(m) return 'FF' + m[1].toUpperCase();
+  m = c.match(/^#?([0-9a-f]{3})$/i); if(m) return 'FF' + m[1].split('').map(x=>x+x).join('').toUpperCase();
+  m = c.match(/rgba?\(\s*(\d+)\D+(\d+)\D+(\d+)/i); if(m) return 'FF' + [m[1],m[2],m[3]].map(x=>(+x).toString(16).padStart(2,'0')).join('').toUpperCase();
+  return null;
+};
+const XL_STILI_BORDO = {1:'thin',2:'hair',3:'dotted',4:'dashed',5:'dashDot',6:'dashDotDot',7:'double',8:'medium',9:'mediumDashed',10:'mediumDashDot',11:'mediumDashDotDot',12:'slantDashDot',13:'thick'};
+/* i bordi del foglio, cella per cella: {"r_c": {l,r,t,b}} */
+const xlBordi = (sh) => {
+  const b = {};
+  const metti = (r, c, lato, val) => { const k = r + '_' + c; (b[k] = b[k] || {})[lato] = val; };
+  ((sh.config && sh.config.borderInfo) || []).forEach(it=>{
+    if(!it) return;
+    if(it.rangeType === 'cell' && it.value){
+      const v = it.value;
+      ['l','r','t','b'].forEach(l=>{ if(v[l] && +v[l].style > 0) metti(v.row_index, v.col_index, l, {style:+v[l].style, color:v[l].color}); });
+      return;
+    }
+    const st = {style:+it.style || 1, color:it.color}, t = it.borderType;
+    (it.range || []).forEach(rg=>{
+      if(!rg || !rg.row || !rg.column) return;
+      const [r1, r2] = rg.row, [c1, c2] = rg.column;
+      for(let r = r1; r <= r2; r++) for(let c = c1; c <= c2; c++){
+        if(t === 'border-none'){ delete b[r + '_' + c]; continue; }
+        const tutti = t === 'border-all', fuori = t === 'border-outside', dentro = t === 'border-inside';
+        if(tutti || (fuori && r === r1) || (t === 'border-top' && r === r1) || ((dentro || t === 'border-horizontal') && r > r1)) metti(r, c, 't', st);
+        if(tutti || (fuori && r === r2) || (t === 'border-bottom' && r === r2) || ((dentro || t === 'border-horizontal') && r < r2)) metti(r, c, 'b', st);
+        if(tutti || (fuori && c === c1) || (t === 'border-left' && c === c1) || ((dentro || t === 'border-vertical') && c > c1)) metti(r, c, 'l', st);
+        if(tutti || (fuori && c === c2) || (t === 'border-right' && c === c2) || ((dentro || t === 'border-vertical') && c < c2)) metti(r, c, 'r', st);
+      }
+    });
+  });
+  return b;
+};
+const xlValore = (v) => {
+  if(!v) return null;
+  if(v.ct && v.ct.t === 'inlineStr' && Array.isArray(v.ct.s)) return v.ct.s.map(x=>x && x.v != null ? x.v : '').join('');
+  return v.v;
+};
+/* il riquadro bloccato: quante righe e colonne */
+const xlBloccati = (sh) => {
+  const f = sh.frozen; if(!f || !f.type || f.type === 'cancel') return [0, 0];
+  const rg = f.range || {};
+  if(f.type === 'row') return [1, 0];
+  if(f.type === 'column') return [0, 1];
+  if(f.type === 'both') return [1, 1];
+  if(f.type === 'rangeRow') return [(+rg.row_focus || 0) + 1, 0];
+  if(f.type === 'rangeColumn') return [0, (+rg.column_focus || 0) + 1];
+  if(f.type === 'rangeBoth') return [(+rg.row_focus || 0) + 1, (+rg.column_focus || 0) + 1];
+  return [0, 0];
+};
+/* nomi dei fogli validi per Excel (max 31 caratteri, niente : \ / ? * [ ]), senza doppioni */
+const xlNomiFogli = (fogli) => {
+  const usati = new Set();
+  return fogli.map((sh, i)=>{
+    let n = String(sh.name || ('Foglio' + (i + 1))).replace(/[:\\\/?*\[\]]/g, ' ').replace(/^'+|'+$/g, '').slice(0, 31).trim() || ('Foglio' + (i + 1));
+    let k = n, j = 2;
+    while(usati.has(k.toLowerCase())){ const suf = ' (' + j++ + ')'; k = n.slice(0, 31 - suf.length) + suf; }
+    usati.add(k.toLowerCase()); return k;
+  });
+};
+/* la formula usa un foglio che non esporto? (allora nel file metto solo il risultato) */
+const xlUsaFoglio = (f, nome) => {
+  const q = "'" + String(nome).replace(/'/g, "''") + "'!";
+  if(f.indexOf(q) >= 0) return true;
+  if(/^[A-Za-z_\u00C0-\u017F][\w.\u00C0-\u017F]*$/.test(nome)){
+    const re = new RegExp('(^|[^\\w.\'\\u00C0-\\u017F])' + nome.replace(/[.]/g, '\\.') + '!', 'i');
+    return re.test(f);
+  }
+  return false;
+};
+
+async function xlsxDaFogli(tutti, ids){
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+  if(!window.JSZip) throw new Error('libreria per il file Excel non disponibile');
+  const fogli = tutti.filter(sh=>ids.includes(sh.id));
+  const esclusi = tutti.filter(sh=>!ids.includes(sh.id)).map(sh=>sh.name).filter(Boolean);
+  const nomi = xlNomiFogli(fogli);
+  let formuleInValori = 0;
+
+  /* stili: tabelle senza doppioni */
+  const fonts = ['<font><sz val="10"/><name val="Arial"/></font>'], fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
+  const borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>'], numFmts = [], xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
+  const idx = (arr, xml) => { let i = arr.indexOf(xml); if(i < 0){ arr.push(xml); i = arr.length - 1; } return i; };
+  const formati = {};
+  const stile = (v, bo) => {
+    v = v || {};
+    const ff = typeof v.ff === 'number' || /^\d+$/.test(String(v.ff || '')) ? XL_CARATTERI[+v.ff] : v.ff;
+    const fs = +v.fs || 10, col = xlRgb(v.fc);
+    const font = '<font>' + (v.bl == 1 ? '<b/>' : '') + (v.it == 1 ? '<i/>' : '') + (v.cl == 1 ? '<strike/>' : '') + (v.un == 1 ? '<u/>' : '')
+      + `<sz val="${fs}"/>` + (col ? `<color rgb="${col}"/>` : '') + `<name val="${xmlEsc(ff || 'Arial')}"/></font>`;
+    const bg = xlRgb(v.bg);
+    const fill = bg ? `<fill><patternFill patternType="solid"><fgColor rgb="${bg}"/><bgColor indexed="64"/></patternFill></fill>` : null;
+    let border = null;
+    if(bo){
+      const lato = (n, x) => x ? `<${n} style="${XL_STILI_BORDO[x.style] || 'thin'}"><color rgb="${xlRgb(x.color) || 'FF000000'}"/></${n}>` : `<${n}/>`;
+      border = '<border>' + lato('left', bo.l) + lato('right', bo.r) + lato('top', bo.t) + lato('bottom', bo.b) + '<diagonal/></border>';
+    }
+    const fa = v.ct && v.ct.fa;
+    let nf = 0;
+    if(fa && fa !== 'General'){
+      if(fa === '@') nf = 49;
+      else { if(!formati[fa]){ formati[fa] = 164 + numFmts.length; numFmts.push(`<numFmt numFmtId="${formati[fa]}" formatCode="${xmlEsc(fa)}"/>`); } nf = formati[fa]; }
+    }
+    const ht = {0:'center', 1:'left', 2:'right'}[v.ht], vt = {0:'center', 1:'top', 2:'bottom'}[v.vt], wrap = v.tb == 2;
+    const fontId = idx(fonts, font), fillId = fill ? idx(fills, fill) : 0, borderId = border ? idx(borders, border) : 0;
+    const al = (ht || vt || wrap) ? '<alignment' + (ht ? ` horizontal="${ht}"` : '') + (vt ? ` vertical="${vt}"` : '') + (wrap ? ' wrapText="1"' : '') + '/>' : '';
+    const xf = `<xf numFmtId="${nf}" fontId="${fontId}" fillId="${fillId}" borderId="${borderId}" xfId="0"`
+      + (nf ? ' applyNumberFormat="1"' : '') + (fontId ? ' applyFont="1"' : '') + (fillId ? ' applyFill="1"' : '') + (borderId ? ' applyBorder="1"' : '')
+      + (al ? ' applyAlignment="1">' + al + '</xf>' : '/>');
+    return idx(xfs, xf);
+  };
+
+  const zip = new window.JSZip();
+  fogli.forEach((sh, n)=>{
+    const cfg = sh.config || {};
+    const bordi = xlBordi(sh);
+    const celle = {};
+    (sh.celldata || []).forEach(x=>{ if(x && x.v != null) celle[x.r + '_' + x.c] = typeof x.v === 'object' ? x.v : {v:x.v}; });
+    Object.keys(bordi).forEach(k=>{ if(!celle[k]) celle[k] = {}; });
+    let maxR = 0, maxC = 0;
+    const perRiga = {};
+    Object.keys(celle).forEach(k=>{ const [r, c] = k.split('_').map(Number); if(r < 0 || c < 0) return; (perRiga[r] = perRiga[r] || []).push(c); maxR = Math.max(maxR, r); maxC = Math.max(maxC, c); });
+    Object.values(cfg.merge || {}).forEach(u=>{ maxR = Math.max(maxR, u.r + u.rs - 1); maxC = Math.max(maxC, u.c + u.cs - 1); });
+    const rowlen = cfg.rowlen || {}, columnlen = cfg.columnlen || {}, rowhidden = cfg.rowhidden || {}, colhidden = cfg.colhidden || {};
+    Object.keys(rowlen).concat(Object.keys(rowhidden)).forEach(r=>{ if(!perRiga[r]) perRiga[r] = []; });
+    // colonne
+    let cols = '';
+    const ultimaCol = Math.max(maxC, ...Object.keys(columnlen).map(Number).filter(x=>x <= 200), ...Object.keys(colhidden).map(Number).filter(x=>x <= 200), 0);
+    for(let c = 0; c <= ultimaCol; c++){
+      const px = columnlen[c] != null ? +columnlen[c] : 73;
+      const w = Math.max(0.5, Math.round((px - 5) / 7 * 100) / 100);
+      cols += `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"${colhidden[c] != null ? ' hidden="1"' : ''}/>`;
+    }
+    // righe e celle
+    let righe = '';
+    Object.keys(perRiga).map(Number).sort((a, b)=>a - b).forEach(r=>{
+      let h = '';
+      perRiga[r].sort((a, b)=>a - b).forEach(c=>{
+        const v = celle[r + '_' + c] || {};
+        const ref = xlColonna(c) + (r + 1);
+        const s = stile(v, bordi[r + '_' + c]);
+        const sA = s ? ` s="${s}"` : '';
+        let val = xlValore(v);
+        let f = typeof v.f === 'string' && v.f.trim().charAt(0) === '=' ? v.f.trim().slice(1) : null;
+        if(f && esclusi.some(nm=>xlUsaFoglio(f, nm))){ f = null; formuleInValori++; }
+        // formule "a matrice" nuove di Excel 365 (FILTRO, STACK…): nel file normale darebbero #NOME?, metto il risultato
+        if(f && /(_xlws\.|_xlfn\.|\b(VSTACK|HSTACK|FILTER|SORTBY|UNIQUE|SEQUENCE|RANDARRAY|LET|LAMBDA|TOCOL|TOROW|TAKE|DROP|CHOOSECOLS|CHOOSEROWS|WRAPROWS|WRAPCOLS|EXPAND)\()/i.test(f)) f = null;
+        if(typeof val === 'string' && v.ct && v.ct.t === 'n' && /^\s*-?\d+(\.\d+)?(e[+-]?\d+)?\s*$/i.test(val)) val = +val;
+        if(f){
+          const fx = `<f>${xmlEsc(f)}</f>`;
+          if(typeof val === 'number' && isFinite(val)) h += `<c r="${ref}"${sA}>${fx}<v>${val}</v></c>`;
+          else if(typeof val === 'boolean') h += `<c r="${ref}"${sA} t="b">${fx}<v>${val ? 1 : 0}</v></c>`;
+          else if(typeof val === 'string' && /^#(N\/A|VALUE!|REF!|DIV\/0!|NUM!|NAME\?|NULL!)$/.test(val)) h += `<c r="${ref}"${sA} t="e">${fx}<v>${val}</v></c>`;
+          else h += `<c r="${ref}"${sA} t="str">${fx}<v>${xmlEsc(val == null ? '' : val)}</v></c>`;
+        } else if(val == null || val === ''){
+          if(s) h += `<c r="${ref}"${sA}/>`;
+        } else if(typeof val === 'boolean') h += `<c r="${ref}"${sA} t="b"><v>${val ? 1 : 0}</v></c>`;
+        else if(typeof val === 'number' && isFinite(val)) h += `<c r="${ref}"${sA}><v>${val}</v></c>`;
+        else h += `<c r="${ref}"${sA} t="inlineStr"><is><t xml:space="preserve">${xmlEsc(val)}</t></is></c>`;
+      });
+      const alt = rowlen[r] != null ? ` ht="${Math.round(+rowlen[r] * 0.75 * 100) / 100}" customHeight="1"` : '';
+      righe += `<row r="${r + 1}"${alt}${rowhidden[r] != null ? ' hidden="1"' : ''}>${h}</row>`;
+    });
+    // riquadri bloccati, griglia
+    const [fr, fc] = xlBloccati(sh);
+    let pane = '';
+    if(fr || fc) pane = `<pane${fc ? ` xSplit="${fc}"` : ''}${fr ? ` ySplit="${fr}"` : ''} topLeftCell="${xlColonna(fc)}${fr + 1}" activePane="${fr && fc ? 'bottomRight' : fr ? 'bottomLeft' : 'topRight'}" state="frozen"/>`;
+    const griglia = sh.showGridLines === 0 || sh.showGridLines === '0' || sh.showGridLines === false ? ' showGridLines="0"' : '';
+    const unite = Object.values(cfg.merge || {}).filter(u=>u && (u.rs > 1 || u.cs > 1))
+      .map(u=>`<mergeCell ref="${xlColonna(u.c)}${u.r + 1}:${xlColonna(u.c + u.cs - 1)}${u.r + u.rs}"/>`);
+    const elenchi = Object.entries(sh.dataVerification || {}).filter(([k, d])=>d && d.type === 'dropdown' && d.value1).map(([k, d])=>{
+      const [r, c] = k.split('_').map(Number);
+      const lista = String(d.value1).split(',').map(x=>x.trim()).join(',');
+      if(lista.length > 250 || isNaN(r) || isNaN(c)) return '';
+      return `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${xlColonna(c)}${r + 1}"><formula1>"${xmlEsc(lista.replace(/"/g, '""'))}"</formula1></dataValidation>`;
+    }).filter(Boolean);
+    let largTot = 0; for(let c = 0; c <= maxC; c++) largTot += columnlen[c] != null ? +columnlen[c] : 73;
+    const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+      + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+      + '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+      + `<dimension ref="A1:${xlColonna(maxC)}${maxR + 1}"/>`
+      + `<sheetViews><sheetView workbookViewId="0"${griglia}${n === 0 ? ' tabSelected="1"' : ''}>${pane}</sheetView></sheetViews>`
+      + '<sheetFormatPr defaultRowHeight="14.25"/>'
+      + (cols ? `<cols>${cols}</cols>` : '')
+      + `<sheetData>${righe}</sheetData>`
+      + (unite.length ? `<mergeCells count="${unite.length}">${unite.join('')}</mergeCells>` : '')
+      + (elenchi.length ? `<dataValidations count="${elenchi.length}">${elenchi.join('')}</dataValidations>` : '')
+      + '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>'
+      + `<pageSetup paperSize="9" orientation="${largTot > 700 ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>`
+      + '</worksheet>';
+    zip.file(`xl/worksheets/sheet${n + 1}.xml`, xml);
+  });
+
+  const stili = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + (numFmts.length ? `<numFmts count="${numFmts.length}">${numFmts.join('')}</numFmts>` : '')
+    + `<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders>`
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + `<cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs>`
+    + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  zip.file('xl/styles.xml', stili);
+  zip.file('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+    + '<bookViews><workbookView activeTab="0"/></bookViews><sheets>'
+    + nomi.map((nm, i)=>`<sheet name="${xmlEsc(nm)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')
+    + '</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>');
+  zip.file('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + nomi.map((nm, i)=>`<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')
+    + `<Relationship Id="rId${nomi.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+  zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+    + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+    + nomi.map((nm, i)=>`<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')
+    + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
+  const blob = await zip.generateAsync({type:'blob', compression:'DEFLATE', mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  return {blob, formuleInValori};
+}
+
+/* fogli scelti → HTML per PDF e Word: ogni foglio stretto o allargato per stare nella larghezza della pagina */
+const xlLargPagina = (fmt, orizz) => { const m = MARGINI[(fmt || FORMATO_DEF).margini] || MARGINI.normali; return ((orizz ? 297 : 210) - 2 * m[1]) * 96 / 25.4 - 2; };
+const xlMisure = (sh) => {
+  let maxR = 0, maxC = 0; const m = {};
+  (sh.celldata || []).forEach(x=>{ if(!x || !x.v) return; const v = typeof x.v === 'object' ? x.v : {v:x.v};
+    const val = v.m != null ? v.m : xlValore(v);
+    if((val === undefined || val === null || val === '') && !v.bg) return;
+    m[x.r + '_' + x.c] = v; maxR = Math.max(maxR, x.r); maxC = Math.max(maxC, x.c); });
+  Object.values((sh.config && sh.config.merge) || {}).forEach(u=>{ if(m[u.r + '_' + u.c]){ maxR = Math.max(maxR, u.r + u.rs - 1); maxC = Math.max(maxC, u.c + u.cs - 1); } });
+  const cl = (sh.config && sh.config.columnlen) || {}, ch = (sh.config && sh.config.colhidden) || {};
+  let larg = 0; for(let c = 0; c <= maxC; c++) if(ch[c] == null) larg += cl[c] != null ? +cl[c] : 73;
+  return {m, maxR, maxC, larg};
+};
+const excelHtmlScelti = (s, ids, opz) => {
+  const o = opz || {};
+  const e = x => String(x == null ? '' : x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const fogli = xlFogliOrdinati(s).filter(sh=>ids.includes(sh.id));
+  const disp = xlLargPagina(o.fmt, o.orizz);
+  return fogli.map((sh, i)=>{
+    const {m, maxR, maxC, larg} = xlMisure(sh);
+    const cfg = sh.config || {}, cl = cfg.columnlen || {}, rl = cfg.rowlen || {}, ch = cfg.colhidden || {}, rh = cfg.rowhidden || {};
+    const k = larg > disp ? disp / larg : 1;               // più stretto se non ci sta, mai più grande
+    const px = n => (Math.round(n * k * 10) / 10) + 'px';
+    const unite = cfg.merge || {}, coperte = {};
+    Object.values(unite).forEach(u=>{ for(let r = u.r; r < u.r + u.rs; r++) for(let c = u.c; c < u.c + u.cs; c++) if(r !== u.r || c !== u.c) coperte[r + '_' + c] = 1; });
+    const bordi = xlBordi(sh);
+    const griglia = !(sh.showGridLines === 0 || sh.showGridLines === '0' || sh.showGridLines === false);
+    const lineaB = (x) => x ? `${+x.style === 8 || +x.style === 13 ? 2 : 1}px ${+x.style === 7 ? 'double' : (+x.style === 3 || +x.style === 2) ? 'dotted' : +x.style === 4 ? 'dashed' : 'solid'} ${x.color || '#000'}` : null;
+    // overflow nascosto: il testo che sborda a destra non deve allargare la pagina
+    let h = `<div class="xl-pdf${i > 0 && o.paginaNuova ? ' st-pb' : ''}" style="overflow:hidden;max-width:100%">` + (o.titoli ? `<h2>${e(sh.name)}</h2>` : '');
+    h += `<table style="border-collapse:collapse;table-layout:fixed;width:${px(larg)};margin:4px 0 10px;font-size:${px(13.3)}"><colgroup>`;
+    for(let c = 0; c <= maxC; c++) if(ch[c] == null) h += `<col style="width:${px(cl[c] != null ? +cl[c] : 73)}">`;
+    h += '</colgroup>';
+    for(let r = 0; r <= maxR; r++){
+      if(rh[r] != null) continue;
+      h += `<tr style="height:${px(rl[r] != null ? +rl[r] : 19)}">`;
+      for(let c = 0; c <= maxC; c++){
+        if(ch[c] != null || coperte[r + '_' + c]) continue;
+        const v = m[r + '_' + c] || {}, u = unite[r + '_' + c], b = bordi[r + '_' + c] || {};
+        const st = ['padding:0 ' + px(3), 'white-space:nowrap', 'line-height:1.15', 'border:0'];   // senza bordi se il foglio non ha la griglia (come la stampa di Excel)
+        const val = v.m != null ? xlTestoItaliano(v.m, v) : xlValore(v);
+        const vuotaDopo = !m[r + '_' + (c + 1)] && !u;
+        st.push('overflow:' + (vuotaDopo && val !== '' && val != null ? 'visible' : 'hidden'));
+        if(v.bg) st.push('background:' + v.bg);
+        if(v.fc) st.push('color:' + v.fc);
+        if(v.bl == 1) st.push('font-weight:bold');
+        if(v.it == 1) st.push('font-style:italic');
+        if(v.un == 1) st.push('text-decoration:underline');
+        if(v.fs) st.push('font-size:' + px(+v.fs * 1.333));
+        if(v.ff && typeof v.ff === 'string') st.push("font-family:'" + v.ff.replace(/'/g, '') + "',serif");
+        if(v.tb == 2){ st[1] = 'white-space:normal'; }
+        if(v.ht == 0) st.push('text-align:center'); else if(v.ht == 2) st.push('text-align:right');
+        else if(v.ht != 1 && ((v.ct && v.ct.t === 'n') || typeof v.v === 'number')) st.push('text-align:right');
+        st.push('vertical-align:' + (v.vt == 1 ? 'top' : v.vt == 0 ? 'middle' : 'bottom'));
+        const g = griglia ? '1px solid #dfe4ea' : null;
+        [['l','left'],['r','right'],['t','top'],['b','bottom']].forEach(([l, n])=>{ const x = lineaB(b[l]) || g; if(x) st.push(`border-${n}:${x}`); });
+        h += `<td${u ? ` rowspan="${u.rs}" colspan="${u.cs}"` : ''} style="${st.join(';')}">${e(val)}</td>`;
+      }
+      h += '</tr>';
+    }
+    return h + '</table></div>';
+  }).join('');
+};
+
+function EsportaExcelModal({doc, sezNome, fmt, onClose}){
+  const fogli = useMemo(()=>xlFogliOrdinati(doc.excel), [doc.excel]);
+  const attivo = (fogli.find(sh=>sh.status == 1) || fogli[0] || {}).id;
+  const [scelti, setScelti] = useState(()=>fogli.map(sh=>sh.id));
+  const [tipo, setTipo] = useState(()=>{ try{ return localStorage.getItem('quaderno:xlEsporta') || 'xlsx'; }catch(e){ return 'xlsx'; } });
+  const [orient, setOrient] = useState('auto');
+  const [paginaNuova, setPaginaNuova] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const cambia = (id) => setScelti(s=>s.includes(id) ? s.filter(x=>x !== id) : fogli.map(sh=>sh.id).filter(x=>x === id || s.includes(x)));
+  const nomeFile = ((doc.titolo || 'foglio') + (scelti.length === 1 && fogli.length > 1 ? ' - ' + ((fogli.find(sh=>sh.id === scelti[0]) || {}).name || '') : '')).replace(/[^\w\sàèéìòùÀÈÉÌÒÙ\-]/gi, ' ').replace(/\s+/g, ' ').trim() || 'foglio';
+  const orizzAuto = () => fogli.filter(sh=>scelti.includes(sh.id)).some(sh=>xlMisure(sh).larg > xlLargPagina(fmt, false) * 1.15);
+  const esporta = async () => {
+    if(!scelti.length) return;
+    try{ localStorage.setItem('quaderno:xlEsporta', tipo); }catch(e){}
+    setBusy(true); setMsg(null);
+    try{
+      if(tipo === 'xlsx'){
+        const {blob, formuleInValori} = await xlsxDaFogli(fogli, scelti);
+        consegnaFile(blob, nomeFile + '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '');
+        if(formuleInValori) setMsg({ok:true, t:`Fatto. ${formuleInValori} ${formuleInValori === 1 ? 'formula usava' : 'formule usavano'} fogli che non hai incluso: lì ho messo il risultato invece della formula.`});
+        else onClose();
+      } else {
+        const orizz = orient === 'auto' ? orizzAuto() : orient === 'orizzontale';
+        const f = {...(fmt || FORMATO_DEF), orient: orizz ? 'landscape' : 'portrait'};
+        const e = x => String(x == null ? '' : x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        const inner = `<p class="kicker">${e(sezNome || '')}</p><h1>${e(doc.titolo || 'Foglio')}</h1>`
+          + excelHtmlScelti(doc.excel, scelti, {fmt:f, orizz, titoli: fogli.length > 1, paginaNuova});
+        if(tipo === 'pdf') await exportPdf(doc.titolo || 'Foglio', inner, nomeFile, f);
+        else exportWord(nomeFile, doc.titolo || 'Foglio', inner, f);
+        onClose();
+      }
+    }catch(err){ console.error(err); setMsg({ok:false, t:'Non sono riuscito a creare il file: ' + (err && err.message || err)}); }
+    setBusy(false);
+  };
+  return (
+    <div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget && !busy) onClose();}}>
+      <div className="modal xl-esporta">
+        <h3>Esporta «{doc.titolo || 'Senza titolo'}»</h3>
+        <div className="f">
+          <label>Formato</label>
+          <div className="xl-esp-scelta">
+            {[['xlsx','Excel (.xlsx)'],['pdf','PDF'],['word','Word']].map(([k, t])=>
+              <button key={k} className={'btn sm' + (tipo === k ? ' primary' : '')} onClick={()=>setTipo(k)}>{t}</button>)}
+          </div>
+        </div>
+        <div className="f">
+          <label>Fogli da esportare ({scelti.length} di {fogli.length})</label>
+          <div className="xl-esp-scelta">
+            <button className="btn sm ghost" onClick={()=>setScelti(fogli.map(sh=>sh.id))}>Tutti</button>
+            <button className="btn sm ghost" onClick={()=>setScelti([])}>Nessuno</button>
+            {attivo && fogli.length > 1 && <button className="btn sm ghost" onClick={()=>setScelti([attivo])}>Solo quello aperto</button>}
+          </div>
+          <div className="xl-esp-fogli">
+            {fogli.map(sh=>(
+              <label key={sh.id} className="xl-esp-foglio">
+                <input type="checkbox" checked={scelti.includes(sh.id)} onChange={()=>cambia(sh.id)}/>
+                <span>{sh.name}</span>{sh.id === attivo && <small>aperto</small>}
+              </label>
+            ))}
+          </div>
+        </div>
+        {tipo !== 'xlsx' && (
+          <div className="f">
+            <label>Pagina</label>
+            <div className="xl-esp-scelta">
+              {[['auto','Automatica'],['verticale','Verticale'],['orizzontale','Orizzontale']].map(([k, t])=>
+                <button key={k} className={'btn sm' + (orient === k ? ' primary' : '')} onClick={()=>setOrient(k)}>{t}</button>)}
+            </div>
+            {scelti.length > 1 && <label className="xl-esp-foglio" style={{marginTop:8}}>
+              <input type="checkbox" checked={paginaNuova} onChange={e=>setPaginaNuova(e.target.checked)}/> <span>Ogni foglio su una pagina nuova</span></label>}
+            <div className="spazio-sub">I fogli larghi vengono rimpiccioliti per stare nella pagina.</div>
+          </div>
+        )}
+        {tipo === 'xlsx' && <div className="spazio-sub">Il file si apre con Excel, Numbers o Fogli Google: restano formule, formati, colori, celle unite e riquadri bloccati. Se una formula usa un foglio che non includi, al suo posto metto il risultato.</div>}
+        {msg && <div className="spazio-sub" style={{marginTop:8, color: msg.ok ? 'var(--accent)' : '#a33a30'}}>{msg.t}</div>}
+        <div className="xl-esp-azioni">
+          <button className="btn ghost" disabled={busy} onClick={onClose}>{msg && msg.ok ? 'Chiudi' : 'Annulla'}</button>
+          <button className="btn primary" disabled={busy || !scelti.length} onClick={esporta}>
+            {busy ? 'Preparo il file…' : 'Esporta' + (scelti.length ? (scelti.length === 1 ? ' 1 foglio' : ' ' + scelti.length + ' fogli') : '')}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* pezzo di foglio → tabella pulita per i documenti normali (la prima riga fa da intestazione) */
 const tabellaDaHtmlExcel = (html) => {
   const box = document.createElement('div'); box.innerHTML = html || '';
@@ -7073,13 +8155,172 @@ const excelDaTabella = (tabHtml) => {
   return JSON.stringify([sh]);
 };
 
-function ExcelFoglio({doc, onSalva, onTitolo, onChiudi, onCopiaInDoc, onMenu, salvato, indietro}){
+/* ═══ doppio clic sul bordo di una colonna o di una riga: si adatta al contenuto, come in Excel ═══
+   FortuneSheet non lo fa da sé: qui capisco quale bordo è stato cliccato, misuro il testo delle celle
+   (con il loro carattere, grassetto, corsivo, dimensione) e imposto larghezza o altezza.
+   Se sono scelte colonne (o righe) intere e il bordo è di una di loro, le adatto tutte. */
+const XL_CARATTERI = ['Arial', 'Times New Roman', 'Tahoma', 'Verdana'];   // come la tendina del foglio (Arial per primo)
+let xlTela = null;
+const xlFont = (st) => {
+  const fs = Math.ceil(Number(st && st.fs) || 10);
+  let ff = st && st.ff;
+  if(ff == null || ff === '') ff = XL_CARATTERI[0];
+  else if(/^\d+$/.test(String(ff))) ff = XL_CARATTERI[Number(ff)] || XL_CARATTERI[0];
+  ff = String(ff).replace(/["']/g, ''); if(ff.indexOf(' ') > -1) ff = '"' + ff + '"';
+  // stessa sequenza di caratteri di riserva che usa il foglio per disegnare, così la misura torna
+  return (st && Number(st.it) ? 'italic' : 'normal') + ' normal ' + (st && Number(st.bl) ? 'bold' : 'normal') + ' ' + fs + 'pt ' + ff +
+    ',"Helvetica Neue", Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Heiti SC", "Microsoft YaHei", "WenQuanYi Micro Hei", sans-serif';
+};
+const xlLargo = (testo, st) => {
+  if(!xlTela) xlTela = document.createElement('canvas').getContext('2d');
+  xlTela.font = xlFont(st);
+  return xlTela.measureText(testo).width;
+};
+const xlAltaRiga = (st) => Math.round((Number(st && st.fs) || 10) * 4 / 3 * 1.2);
+/* il testo che si vede nella cella, a righe; ogni riga è fatta di pezzi con il loro stile */
+const xlRigheCella = (cell) => {
+  if(!cell) return [];
+  if(cell.ct && cell.ct.t === 'inlineStr' && Array.isArray(cell.ct.s)){
+    const righe = [[]];
+    cell.ct.s.forEach(p=>{ String(p && p.v != null ? p.v : '').split(/\r?\n/).forEach((t, i)=>{
+      if(i) righe.push([]);
+      if(t) righe[righe.length - 1].push({t, st: {...cell, ...p}});
+    }); });
+    return righe.some(r=>r.length) ? righe : [];
+  }
+  const v = cell.m != null ? cell.m : cell.v;
+  if(v == null || v === '') return [];
+  return String(v).split(/\r?\n/).map(t=>t ? [{t, st: cell}] : []);
+};
+const xlLargoRiga = (riga) => riga.reduce((s, p)=>s + xlLargo(p.t, p.st), 0);
+/* quante righe occupa un testo a capo automatico in una colonna larga "larg" */
+const xlQuanteRighe = (riga, larg) => {
+  let n = 1, cur = 0;
+  riga.forEach(p=>p.t.split(/(\s+)/).forEach(pez=>{
+    if(!pez) return;
+    const w = xlLargo(pez, p.st);
+    if(/^\s+$/.test(pez)){ cur += w; return; }
+    if(cur > 0 && cur + w > larg){ n++; cur = 0; }
+    if(w > larg){ n += Math.ceil(w / larg) - 1; cur = w % larg; } else cur += w;
+  }));
+  return n;
+};
+/* indice del bordo più vicino alla posizione (in pixel dall'inizio del foglio), -1 se troppo lontano */
+const xlBordoVicino = (pos, misure, nascosti, zoom) => {
+  let acc = 0, meglio = -1, dist = Infinity;
+  for(let i = 0; i < misure.length; i++){
+    if(nascosti && nascosti[i] != null) continue;
+    acc += Math.round((misure[i] + 1) * zoom);
+    const d = Math.abs(acc - pos);
+    if(d < dist){ dist = d; meglio = i; }
+    if(acc > pos + 40) break;
+  }
+  return dist <= 10 ? meglio : -1;
+};
+const xlFineFino = (fino, misure, nascosti, zoom) => {
+  let acc = 0;
+  for(let i = 0; i <= fino && i < misure.length; i++) if(!(nascosti && nascosti[i] != null)) acc += Math.round((misure[i] + 1) * zoom);
+  return acc;
+};
+function xlAdattaDaBordo(api, area, e, colonna){
+  const sh = api.getSheet(); if(!sh) return false;
+  const cfg = sh.config || {};
+  const zoom = sh.zoomRatio || 1;
+  const dati = Array.isArray(sh.data) && sh.data.length ? sh.data : null;
+  let cella;
+  if(dati) cella = (r, c) => (dati[r] && dati[r][c]) || null;
+  else { const m = {}; (sh.celldata || []).forEach(x=>{ m[x.r + '_' + x.c] = x.v; }); cella = (r, c) => m[r + '_' + c] || null; }
+  const nR = dati ? dati.length : (sh.row || EXCEL_RIGHE);
+  const nC = dati ? ((dati[0] || []).length || sh.column || EXCEL_COL) : (sh.column || EXCEL_COL);
+  const tutte = (n) => Array.from({length: n}, (_, i)=>i);
+  const largCol = api.getColumnWidth(tutte(nC));
+  const altRig = api.getRowHeight(tutte(nR));
+  const misure = colonna ? tutte(nC).map(i=>largCol[i]) : tutte(nR).map(i=>altRig[i]);
+  const nascosti = colonna ? cfg.colhidden : cfg.rowhidden;
+  const nascosteAltre = colonna ? cfg.rowhidden : cfg.colhidden;
+
+  // dove ho cliccato, tenendo conto dello scorrimento e delle righe/colonne bloccate
+  const testa = area.querySelector(colonna ? '.fortune-col-header' : '.fortune-row-header'); if(!testa) return false;
+  const rect = testa.getBoundingClientRect();
+  const mouse = colonna ? e.clientX - rect.left : e.clientY - rect.top;
+  const scorso = colonna ? testa.scrollLeft : testa.scrollTop;
+  let limite = -1;
+  const fr = sh.frozen;
+  if(fr && fr.type && (colonna ? /column|both/i.test(fr.type) : /row|both/i.test(fr.type))){
+    const fuoco = /^range/i.test(fr.type) ? ((fr.range || {})[colonna ? 'column_focus' : 'row_focus'] || 0) : 0;
+    limite = xlFineFino(fuoco, misure, nascosti, zoom);
+  }
+  const pos = (limite >= 0 && mouse < limite) ? mouse : mouse + scorso;
+  const i = xlBordoVicino(pos, misure, nascosti, zoom);
+  if(i < 0) return false;
+
+  // colonne (o righe) intere scelte che comprendono quella del bordo: le adatto tutte
+  let quali = [i];
+  try{
+    const scelte = [];
+    (api.getSelection() || []).forEach(s=>{
+      const intera = colonna ? (s.row[0] === 0 && s.row[1] >= nR - 1) : (s.column[0] === 0 && s.column[1] >= nC - 1);
+      const [a, b] = colonna ? s.column : s.row;
+      if(intera) for(let k = a; k <= b; k++) scelte.push(k);
+    });
+    if(scelte.includes(i)) quali = Array.from(new Set(scelte)).filter(k=>!(nascosti && nascosti[k] != null));
+  }catch(err){}
+
+  const nuove = {};
+  quali.forEach(k=>{
+    if(colonna){
+      let max = 0;
+      for(let r = 0; r < nR; r++){
+        if(nascosteAltre && nascosteAltre[r] != null) continue;
+        const v = cella(r, k); if(!v) continue;
+        if(v.mc && (v.mc.r !== r || v.mc.c !== k || (v.mc.cs || 1) > 1)) continue;   // celle unite su più colonne: come Excel, le salto
+        xlRigheCella(v).forEach(riga=>{ max = Math.max(max, xlLargoRiga(riga)); });
+      }
+      nuove[k] = max ? Math.min(Math.ceil(max + 14), 1000) : (sh.defaultColWidth || 73);
+    } else {
+      let max = 0;
+      for(let c = 0; c < nC; c++){
+        if(nascosteAltre && nascosteAltre[c] != null) continue;
+        const v = cella(k, c); if(!v) continue;
+        if(v.mc && (v.mc.r !== k || v.mc.c !== c || (v.mc.rs || 1) > 1)) continue;    // celle unite su più righe: le salto
+        const righe = xlRigheCella(v); if(!righe.length) continue;
+        const acapo = String(v.tb) === '2';
+        const larg = Math.max((largCol[c] || 73) - 6, 10);
+        let h = 0;
+        righe.forEach(riga=>{
+          const lh = Math.max(xlAltaRiga(v), ...riga.map(p=>xlAltaRiga(p.st)));
+          h += lh * (acapo && riga.length ? xlQuanteRighe(riga, larg) : 1);
+        });
+        max = Math.max(max, h);
+      }
+      nuove[k] = max ? Math.min(Math.ceil(max + 6), 540) : (sh.defaultRowHeight || 19);
+    }
+  });
+  if(colonna) api.setColumnWidth(nuove); else api.setRowHeight(nuove);
+  return true;
+}
+
+/* ═══ presenza nei fogli Excel: chi ha aperto il foglio e su quale cella sta ═══
+   Ognuno scrive in quaderno/presenze/<documento>/<chiave> il foglio e la cella scelti (si cancella da solo
+   quando chiude o perde la connessione); gli altri lo vedono come riquadro colorato con il nome. */
+const XL_COLORI_PRESENZA = ['#e0457b', '#2f80ed', '#27ae60', '#f2994a', '#9b51e0', '#00a3a3', '#d35400', '#8e44ad'];
+const xlColoreDi = (id) => { let h = 0; String(id || '').split('').forEach(ch=>{ h = (h * 31 + ch.charCodeAt(0)) >>> 0; }); return XL_COLORI_PRESENZA[h % XL_COLORI_PRESENZA.length]; };
+const XL_PRESENZA_SCADE = 75000;      // senza segni di vita da più di così, non lo mostro più
+
+function ExcelFoglio({doc, onSalva, onTitolo, onChiudi, onCopiaInDoc, onMenu, salvato, indietro, io}){
   const [lib, setLib] = useState(()=> window.react && window.react.Workbook ? window.react : null);
   const [errore, setErrore] = useState('');
   const [rev, setRev] = useState(0);
   const [avviso, setAvviso] = useState('');
   const [giraVia, setGiraVia] = useState(false);
   const wbRef = useRef(null);
+  const areaRef = useRef(null);
+  const sistemaRef = useRef(()=>{});
+  const [altri, setAltri] = useState([]);    // chi altro ha aperto questo foglio adesso
+  const ioRef = useRef(io); ioRef.current = io;
+  const mia = useRef(null);                  // la mia presenza: {ref, stato}
+  const mostrati = useRef([]);               // presenze disegnate nel foglio
+  const timerSel = useRef(null);
   const ultimo = useRef(doc.excel || '');     // l'ultima versione che ho salvato io (o caricato)
   const inAttesa = useRef(null);
   const timer = useRef(null);
@@ -7088,6 +8329,204 @@ function ExcelFoglio({doc, onSalva, onTitolo, onChiudi, onCopiaInDoc, onMenu, sa
 
   const carica = () => { setErrore(''); caricaFortune().then(l=>setLib(l)).catch(()=>setErrore('Non riesco a scaricare il foglio di calcolo: controlla la connessione e riprova.')); };
   useEffect(()=>{ if(!lib) carica(); },[]);
+  // doppio clic sul bordo di una colonna o di una riga (nelle intestazioni): la adatto al contenuto
+  useEffect(()=>{
+    const area = areaRef.current; if(!area) return;
+    const su = (e) => {
+      const t = e.target && e.target.closest ? e.target : null; if(!t) return;
+      const col = !!t.closest('.fortune-cols-change-size');
+      const riga = !col && !!t.closest('.fortune-rows-change-size');
+      if(!col && !riga) return;
+      const api = wbRef.current; if(!api) return;
+      try{ if(xlAdattaDaBordo(api, area, e, col)){ e.preventDefault(); e.stopPropagation(); } }
+      catch(err){ console.warn('adatta al contenuto', err); }
+    };
+    area.addEventListener('dblclick', su, true);
+    return ()=>area.removeEventListener('dblclick', su, true);
+  },[]);
+
+  /* ═══ nastro come in Excel ═══ */
+  const [scheda, setSchedaS] = useState(()=>{ const v = local.get('quaderno:xlScheda'); return XL_SCHEDE.some(x=>x[0] === v) ? v : 'home'; });
+  const setScheda = (v) => { setSchedaS(v); local.set('quaderno:xlScheda', v); };
+  const [aiutoFormule, setAiutoFormule] = useState(false);
+  const [cercaFx, setCercaFx] = useState('');
+  const barraScheda = useMemo(()=>(XL_SCHEDE.find(x=>x[0] === scheda) || XL_SCHEDE[0])[2], [scheda]);
+  const puoScrivereXl = () => !ioRef.current || !!ioRef.current.scrive;
+  const conApi = (f) => { const api = wbRef.current; if(!api){ setAvviso('Il foglio non è ancora pronto'); return; } try{ f(api); }catch(e){ setAvviso('Non sono riuscito: ' + ((e && e.message) || 'errore')); } };
+  /* formule scritte in italiano e numeri con la virgola: li sistemo subito dopo ogni modifica */
+  const itaTimer = useRef(0);
+  sistemaRef.current = () => sistemaPresto();
+  const sistemaPresto = () => { clearTimeout(itaTimer.current); itaTimer.current = setTimeout(()=>{ const api = wbRef.current; if(api && puoScrivereXl()) xlSistemaItaliano(api); }, 60); };
+  useEffect(()=>{ if(!lib) return; const t = setTimeout(sistemaPresto, 900); return ()=>clearTimeout(t); },[lib, rev]);
+
+  /* ═══ scorciatoie da tastiera (come Excel per Windows; su Mac Cmd o Ctrl) ═══ */
+  const [aiutoTasti, setAiutoTasti] = useState(false);
+  useEffect(()=>{
+    const area = areaRef.current; if(!area || !lib) return;
+    const tasti = (e) => {
+      const api = wbRef.current; if(!api || e.isComposing) return;
+      const mod = e.ctrlKey || e.metaKey, k = e.key, code = e.code;
+      if(!mod && !e.altKey && !(e.shiftKey && code === 'Space')) return;
+      if(mod && (k === '/' || code === 'Slash' && !e.shiftKey)){ e.preventDefault(); e.stopPropagation(); setAiutoTasti(true); return; }
+      if(mod && code === 'KeyS'){ e.preventDefault(); e.stopPropagation(); setAvviso('Non serve: il foglio si salva da solo ✓'); return; }
+      if(mod && e.shiftKey && code === 'KeyG'){ e.preventDefault(); e.stopPropagation(); const f = window.__fsZoom; if(f && f.metteGriglia) f.metteGriglia(!f.griglia); return; }
+      if(xlStaScrivendo(area)) return;                 // dentro una cella valgono i tasti normali
+      let sel = null; try{ sel = api.getSelection(); }catch(err){}
+      if(!sel || !sel.length) return;
+      const s0 = sel[sel.length - 1], r1 = s0.row[0], r2 = s0.row[1], c1 = s0.column[0], c2 = s0.column[1];
+      const scrive = !ioRef.current || !!ioRef.current.scrive;     // senza database (prove) si scrive sempre
+      let sh = null; try{ sh = api.getSheet(); }catch(err){}
+      const nRighe = (sh && sh.data && sh.data.length) || (sh && sh.row) || EXCEL_RIGHE;
+      const nCol = (sh && sh.data && sh.data[0] && sh.data[0].length) || (sh && sh.column) || EXCEL_COL;
+      const range = [{row:[r1, r2], column:[c1, c2]}];
+      const val = (r, c, t) => { try{ return api.getCellValue(r, c, t ? {type: t} : undefined); }catch(err){ return null; } };
+      const formato = (attr, v) => { if(scrive) api.setCellFormatByRange(attr, v, range); };
+      const alterna = (attr) => formato(attr, val(r1, c1, attr) ? 0 : 1);
+      const vai = (r, c) => { api.setSelection([{row:[r, r], column:[c, c]}]); try{ api.scroll({targetRow: r, targetColumn: c}); }catch(err){} };
+      const due = (n) => String(n).padStart(2, '0');
+      const intere = (indici) => indici.map(String);
+      const da = (a, b) => { const x = []; for(let i = a; i <= b; i++) x.push(i); return x; };
+      let fatto = true;
+      if(mod && !e.shiftKey && code === 'KeyI') alterna('it');
+      else if(mod && !e.shiftKey && code === 'KeyU') alterna('un');
+      else if(mod && !e.shiftKey && (k === '5' || code === 'Digit5') && !e.altKey) alterna('cl');
+      else if(mod && !e.shiftKey && code === 'KeyY') api.handleRedo();
+      else if(mod && k === ';' && !(e.shiftKey && code === 'Semicolon')){ if(scrive){ const d = new Date(); api.setCellValue(r1, c1, due(d.getDate()) + '/' + due(d.getMonth() + 1) + '/' + d.getFullYear()); } }
+      else if(mod && (k === ':' || (k === ';' && e.shiftKey && code === 'Semicolon'))){ if(scrive){ const d = new Date(); api.setCellValue(r1, c1, due(d.getHours()) + ':' + due(d.getMinutes())); } }
+      else if(mod && e.shiftKey && (k === '$' || k === '€' || code === 'Digit4')) formato('ct', {fa: '"€" #,##0.00', t: 'n'});
+      else if(mod && e.shiftKey && (k === '%' || code === 'Digit5')) formato('ct', {fa: '0.00%', t: 'n'});
+      else if(mod && e.shiftKey && (k === '!' || code === 'Digit1')) formato('ct', {fa: '#,##0.00', t: 'n'});
+      else if(mod && e.shiftKey && (k === '^' || k === '&' || code === 'Digit6' || k === '~')) formato('ct', {fa: 'General', t: 'g'});
+      else if(e.shiftKey && !mod && code === 'Space') api.setSelection([{row:[r1, r2], column:[0, nCol - 1]}]);
+      else if(mod && !e.shiftKey && code === 'Space') api.setSelection([{row:[0, nRighe - 1], column:[c1, c2]}]);
+      else if(mod && k === 'Home') vai(0, 0);
+      else if(mod && k === 'End'){
+        let ur = 0, uc = 0;
+        (sh && sh.celldata || []).forEach(x=>{ const v = x.v; if(v != null && (typeof v !== 'object' || v.v != null || v.f || (v.ct && v.ct.s))){ ur = Math.max(ur, x.r); uc = Math.max(uc, x.c); } });
+        vai(ur, uc);
+      }
+      else if(e.altKey && !mod && (k === '=' || code === 'Equal' || k === '≠')){ if(scrive) xlFunzioneAuto(api, 'SUM', setAvviso); }
+      else if(mod && !e.altKey && (k === '+' || (e.shiftKey && code === 'Equal'))){
+        if(scrive){ const colonne = r1 === 0 && r2 >= nRighe - 1 && !(c1 === 0 && c2 >= nCol - 1);
+          if(colonne) api.insertRowOrColumn('column', c1, c2 - c1 + 1, 'lefttop'); else api.insertRowOrColumn('row', r1, r2 - r1 + 1, 'lefttop'); }
+      }
+      else if(mod && !e.altKey && (k === '-' || code === 'Minus') && !e.shiftKey){
+        if(scrive){ const colonne = r1 === 0 && r2 >= nRighe - 1 && !(c1 === 0 && c2 >= nCol - 1);
+          if(colonne) api.deleteRowOrColumn('column', c1, c2); else api.deleteRowOrColumn('row', r1, r2); }
+      }
+      else if(mod && code === 'Digit9'){ if(scrive){ if(e.shiftKey) api.showRowOrColumn(intere(da(Math.max(0, r1 - 1), r2 + 1)), 'row'); else api.hideRowOrColumn(intere(da(r1, r2)), 'row'); } }
+      else if(mod && code === 'Digit0'){ if(scrive){ if(e.shiftKey) api.showRowOrColumn(intere(da(Math.max(0, c1 - 1), c2 + 1)), 'column'); else api.hideRowOrColumn(intere(da(c1, c2)), 'column'); } }
+      else fatto = false;
+      if(fatto){ e.preventDefault(); e.stopPropagation(); }
+    };
+    area.addEventListener('keydown', tasti, true);
+    return ()=>area.removeEventListener('keydown', tasti, true);
+  },[lib]);
+
+  /* ═══ zoom del foglio: due dita sul telefono, pizzico sul trackpad, Ctrl/Cmd + rotella ═══
+     Cambia solo lo zoom del foglio (come i tasti − / + in basso), non quello della pagina. */
+  useEffect(()=>{
+    const area = areaRef.current; if(!area || !lib) return;
+    const zz = () => window.__fsZoom;
+    let voluto = null, raf = 0, fineT = 0;
+    const ora = () => voluto != null ? voluto : ((zz() && zz().ora) || 1);
+    const metti = (v) => {
+      if(!zz()) return;
+      voluto = Math.max(0.3, Math.min(3, v));
+      if(!raf) raf = requestAnimationFrame(()=>{ raf = 0; const f = zz(); if(f && voluto != null) f.metti(voluto); });
+      clearTimeout(fineT); fineT = setTimeout(()=>{ voluto = null; }, 400);
+    };
+    const ferma = (e) => { e.preventDefault(); e.stopPropagation(); };
+    // trackpad (Chrome, Firefox, Safari recenti mandano il pizzico come rotella con Ctrl) e Ctrl/Cmd + rotella del mouse
+    const ruota = (e) => { if(!(e.ctrlKey || e.metaKey) || !zz()) return; ferma(e);
+      const dy = Math.max(-25, Math.min(25, e.deltaY * (e.deltaMode === 1 ? 16 : 1)));   // uno scatto di rotella = circa +25%
+      metti(ora() * Math.exp(-dy * 0.01)); };
+    // Safari su Mac e iPhone: gesto di pizzico
+    let g0 = null, t0 = null;
+    const gInizio = (e) => { if(!zz()) return; e.preventDefault(); g0 = t0 ? null : ora(); };
+    const gCambio = (e) => { e.preventDefault(); if(g0 != null && !t0) metti(g0 * e.scale); };
+    const gFine = (e) => { e.preventDefault(); g0 = null; };
+    // telefono: due dita
+    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const tInizio = (e) => { if(e.touches.length === 2 && zz()){ g0 = null; t0 = {d: dist(e.touches) || 1, z: ora()}; ferma(e); } };
+    const tMuovi = (e) => { if(t0 && e.touches.length === 2){ ferma(e); metti(t0.z * dist(e.touches) / t0.d); } };
+    const tFine = (e) => { if(t0){ if(e.touches.length < 2) t0 = null; ferma(e); } };
+    const op = {passive: false, capture: true};
+    area.addEventListener('wheel', ruota, op);
+    area.addEventListener('gesturestart', gInizio, op); area.addEventListener('gesturechange', gCambio, op); area.addEventListener('gestureend', gFine, op);
+    area.addEventListener('touchstart', tInizio, op); area.addEventListener('touchmove', tMuovi, op);
+    area.addEventListener('touchend', tFine, op); area.addEventListener('touchcancel', tFine, op);
+    return ()=>{
+      cancelAnimationFrame(raf); clearTimeout(fineT);
+      area.removeEventListener('wheel', ruota, op);
+      area.removeEventListener('gesturestart', gInizio, op); area.removeEventListener('gesturechange', gCambio, op); area.removeEventListener('gestureend', gFine, op);
+      area.removeEventListener('touchstart', tInizio, op); area.removeEventListener('touchmove', tMuovi, op);
+      area.removeEventListener('touchend', tFine, op); area.removeEventListener('touchcancel', tFine, op);
+    };
+  },[lib]);
+
+  /* presenza: scrivo dove sono, leggo dove sono gli altri */
+  useEffect(()=>{
+    const me = ioRef.current;
+    if(!HAS_FB || !fbDb || !me || !me.uid) return;
+    const chiave = me.uid + '_' + Math.random().toString(36).slice(2, 8);
+    const base = fbDb.ref(ROOT + '/presenze/' + docId);
+    const mio = base.child(chiave);
+    let primo = null;
+    try{ const f = excelDaTesto(ultimo.current); primo = (f.find(x=>Number(x.status) === 1) || f[0] || {}).id || ''; }catch(e){}
+    const stato = {uid: me.uid, nome: me.nome || 'Qualcuno', foglio: primo || '', r: 0, c: 0};
+    const scrive = !!me.scrive;
+    mia.current = scrive ? {ref: mio, stato} : null;
+    const ts = () => firebase.database.ServerValue.TIMESTAMP;
+    const scrivi = () => { mio.set({...stato, ts: ts()}).catch(()=>{}); };
+    if(scrive){ mio.onDisconnect().remove().catch(()=>{}); scrivi(); }
+    const battito = scrive ? setInterval(scrivi, 30000) : null;
+    let scarto = 0, dati = {};
+    const ro = fbDb.ref('.info/serverTimeOffset');
+    const cbo = ro.on('value', sn=>{ scarto = sn.val() || 0; }, ()=>{});
+    const aggiorna = () => {
+      const ora = Date.now() + scarto;
+      setAltri(Object.keys(dati).filter(k=>k !== chiave && dati[k] && dati[k].uid && ora - (Number(dati[k].ts) || 0) < XL_PRESENZA_SCADE)
+        .map(k=>({...dati[k], chiave: k})));
+    };
+    const cb = base.on('value', sn=>{ dati = sn.val() || {}; aggiorna(); }, ()=>{});
+    const pulisci = setInterval(aggiorna, 20000);
+    return ()=>{
+      clearInterval(battito); clearInterval(pulisci); clearTimeout(timerSel.current);
+      base.off('value', cb); ro.off('value', cbo);
+      if(scrive){ mio.onDisconnect().cancel().catch(()=>{}); mio.remove().catch(()=>{}); }
+      mia.current = null; setAltri([]);
+    };
+  },[docId, io && io.uid, io && io.scrive]);
+  const segnaPosizione = (foglio, r, c) => {
+    const m = mia.current; if(!m) return;
+    if(foglio) m.stato.foglio = foglio;
+    if(r != null && c != null){ m.stato.r = r; m.stato.c = c; }
+    clearTimeout(timerSel.current);
+    timerSel.current = setTimeout(()=>{
+      m.ref.update({foglio: m.stato.foglio, r: m.stato.r, c: m.stato.c, ts: firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});
+    }, 150);
+  };
+  const posRef = useRef(segnaPosizione); posRef.current = segnaPosizione;
+  const hooks = useMemo(()=>({
+    afterSelectionChange: (foglio, sel) => {
+      if(!sel) return;
+      const r = sel.row_focus != null ? sel.row_focus : (sel.row || [0])[0];
+      const c = sel.column_focus != null ? sel.column_focus : (sel.column || [0])[0];
+      posRef.current(foglio, r, c);
+    },
+    afterActivateSheet: (foglio) => { posRef.current(foglio); sistemaRef.current(); }
+  }),[]);
+  // disegno nel foglio le celle scelte dagli altri (anche dopo che il foglio si è ricaricato)
+  useEffect(()=>{
+    const api = wbRef.current; if(!api || !api.addPresences) return;
+    const nuove = altri.filter(a=>a.foglio).map(a=>({sheetId: a.foglio, username: a.nome || 'Qualcuno', userId: a.chiave,
+      color: xlColoreDi(a.uid), selection: {r: Math.max(0, Number(a.r) || 0), c: Math.max(0, Number(a.c) || 0)}}));
+    const via = mostrati.current.filter(k=>!nuove.some(n=>n.userId === k)).map(k=>({userId: k, username: ''}));
+    try{ if(via.length) api.removePresences(via); if(nuove.length) api.addPresences(nuove); }catch(e){}
+    mostrati.current = nuove.map(n=>n.userId);
+  },[altri, lib, rev]);
+  const presenti = useMemo(()=>{ const visti = {}; return altri.filter(a=>visti[a.uid] ? false : (visti[a.uid] = true)); },[altri]);
 
   const salva = () => {
     clearTimeout(timer.current);
@@ -7110,6 +8549,7 @@ function ExcelFoglio({doc, onSalva, onTitolo, onChiudi, onCopiaInDoc, onMenu, sa
 
   const dati = useMemo(()=>excelDaTesto(ultimo.current), [rev, docId]);
   const onChange = (sheets) => {
+    sistemaRef.current();
     let s; try{ s = JSON.stringify(excelCompatta(sheets)); }catch(e){ return; }
     if(s === ultimo.current){ inAttesa.current = null; clearTimeout(timer.current); return; }
     inAttesa.current = s;
@@ -7148,21 +8588,97 @@ function ExcelFoglio({doc, onSalva, onTitolo, onChiudi, onCopiaInDoc, onMenu, sa
         <input className="xl-titolo" value={doc.titolo || ''} placeholder="Titolo del foglio" onChange={e=>onTitolo(e.target.value)}/>
         <span className="saved">{salvato}</span>
         <span className="spacer"></span>
+        {presenti.length > 0 && (
+          <span className="xl-presenti" title={'Questo foglio è aperto adesso anche su: ' + presenti.map(a=>a.nome).join(', ') + '. Se scrivete nello stesso momento resta l\'ultimo salvataggio: meglio lavorare su fogli diversi.'}>
+            <span className="tondi">{presenti.slice(0, 4).map(a=>(
+              <span key={a.uid} className="tondo" style={{background: xlColoreDi(a.uid)}}>{(a.nome || '?').trim().charAt(0)}</span>))}</span>
+            <span className="chi">{presenti.length === 1 ? 'Aperto anche su ' + presenti.map(a=>a.nome).join(', ') : 'Aperto anche su ' + presenti.map(a=>a.nome).join(', ')}</span>
+          </span>
+        )}
+        <button className="btn sm hide-mobile" onClick={()=>setAiutoTasti(true)} title="Scorciatoie da tastiera (Ctrl + /)">⌨ Tasti</button>
         <button className="btn sm" onClick={copia} title="Copia le celle scelte, da incollare in un documento o in una mail">⧉ Copia</button>
         <button className="btn sm" onClick={inDocumento} title="Metti le celle scelte in fondo a un altro documento, come tabella">→ In un documento…</button>
         {onMenu}
       </div>
       {avviso && <div className="xl-avviso">{avviso}</div>}
+      {aiutoTasti && (
+        <div className="overlay xl-tasti" onMouseDown={e=>{ if(e.target === e.currentTarget) setAiutoTasti(false); }}>
+          <div className="modal">
+            <h3>Scorciatoie da tastiera</h3>
+            <div className="spazio-sub" style={{marginTop:0}}>Come in Excel per Windows. Su Mac puoi usare <kbd>Cmd</kbd> o <kbd>Ctrl</kbd>, e <kbd>Option</kbd> al posto di <kbd>Alt</kbd>
+              (per tutta la colonna e per Sostituisci usa <kbd>Ctrl</kbd>: Cmd + Spazio e Cmd + H sono del Mac). Sulla tastiera italiana il <kbd>;</kbd> è Maiusc + virgola e i <kbd>:</kbd> Maiusc + punto. Lo zoom: pizzico o Ctrl + rotella.</div>
+            <div className="gruppi">
+              {XL_TASTI.map(([tit, righe])=>(
+                <div key={tit}><h4>{tit}</h4>
+                  {righe.map(([t, d])=><div className="r" key={t}><span>{d}</span><kbd>{t}</kbd></div>)}
+                </div>
+              ))}
+            </div>
+            <div className="modal-foot" style={{marginTop:14}}><button className="btn" onClick={()=>setAiutoTasti(false)}>Chiudi</button></div>
+          </div>
+        </div>
+      )}
       {!giraVia && <div className="xl-gira">Per lavorare meglio gira il telefono in orizzontale <button onClick={()=>setGiraVia(true)}>✕</button></div>}
-      <div className="xl-area">
+      {lib && !errore && (
+        <div className="xl-schede">
+          {XL_SCHEDE.map(([k, nome])=><button key={k} className={'sc' + (scheda === k ? ' on' : '')} onClick={()=>setScheda(k)}>{nome}</button>)}
+          <span className="sep"></span>
+          {scheda === 'inserisci' && puoScrivereXl() && (<>
+            <button className="az" title="Inserisce righe sopra quelle scelte (Ctrl + +)" onClick={()=>conApi(api=>{ const s = api.getSelection()[0]; api.insertRowOrColumn('row', s.row[0], s.row[1] - s.row[0] + 1, 'lefttop'); })}>＋ Righe sopra</button>
+            <button className="az" title="Inserisce colonne a sinistra di quelle scelte" onClick={()=>conApi(api=>{ const s = api.getSelection()[0]; api.insertRowOrColumn('column', s.column[0], s.column[1] - s.column[0] + 1, 'lefttop'); })}>＋ Colonne a sinistra</button>
+            <button className="az" title="Elimina le righe scelte (Ctrl + -)" onClick={()=>conApi(api=>{ const s = api.getSelection()[0]; api.deleteRowOrColumn('row', s.row[0], s.row[1]); })}>− Elimina righe</button>
+            <button className="az" title="Elimina le colonne scelte" onClick={()=>conApi(api=>{ const s = api.getSelection()[0]; api.deleteRowOrColumn('column', s.column[0], s.column[1]); })}>− Elimina colonne</button>
+            <button className="az" title="Un foglio nuovo in questo file" onClick={()=>conApi(api=>api.addSheet())}>＋ Foglio</button>
+          </>)}
+          {scheda === 'formule' && (<>
+            {puoScrivereXl() && [['SUM', '∑ Somma'], ['AVERAGE', 'Media'], ['COUNT', 'Conta numeri'], ['MAX', 'Max'], ['MIN', 'Min']].map(([fn, et])=>(
+              <button key={fn} className="az" title={'Sulle celle scelte, o sui numeri sopra / a sinistra della cella' + (fn === 'SUM' ? ' (Alt + =)' : '')}
+                onClick={()=>conApi(api=>xlFunzioneAuto(api, fn, setAvviso))}>{et}</button>))}
+            <button className="az" onClick={()=>setAiutoFormule(true)} title="Le formule principali, con esempi (puoi scriverle in italiano)"><b>fx</b> Tutte le formule…</button>
+          </>)}
+          {scheda === 'visualizza' && (<>
+            <button className="az" onClick={()=>{ const f = window.__fsZoom; if(f && f.metteGriglia) f.metteGriglia(!f.griglia); else setAvviso('Griglia non disponibile: la libreria dei fogli non si è caricata bene. Ricarica la pagina con la rete attiva.'); }}
+              title="Mostra o nascondi la griglia di questo foglio (Ctrl + Maiusc + G); i bordi che hai messo tu restano">▦ Griglia</button>
+            <button className="az" onClick={()=>{ const f = window.__fsZoom; if(f) f.metti(1); }} title="Zoom al 100% (con le dita, il pizzico o Ctrl + rotella lo cambi)">100%</button>
+            <button className="az" onClick={()=>setAiutoTasti(true)} title="Scorciatoie da tastiera (Ctrl + /)">⌨ Tasti</button>
+          </>)}
+        </div>
+      )}
+      {aiutoFormule && (
+        <div className="overlay xl-formule" onMouseDown={e=>{ if(e.target === e.currentTarget) setAiutoFormule(false); }}>
+          <div className="modal">
+            <h3>Le formule principali</h3>
+            <div className="spazio-sub" style={{marginTop:0, lineHeight:1.5}}>Scrivile in una cella iniziando con <code>=</code>. Vanno bene <b>in italiano</b>, come in Excel italiano
+              (<code>=SOMMA(A1:A5)</code>, con il <code>;</code> tra le parti), oppure in inglese (<code>=SUM(A1:A5)</code>, con la virgola): quelle in italiano le traduco io appena premi Invio.</div>
+            <input className="cerca" placeholder="Cerca una formula (es. somma, se, cerca…)" value={cercaFx} onChange={e=>setCercaFx(e.target.value)} autoFocus/>
+            <div className="el">
+              {XL_FORMULE.map(([cat, fs])=>{
+                const q = cercaFx.trim().toLowerCase();
+                const vis = fs.filter(([it, en, d])=>!q || (it + ' ' + en + ' ' + d).toLowerCase().includes(q));
+                if(!vis.length) return null;
+                return (<div key={cat}><h4>{cat}</h4>
+                  {vis.map(([it, en, d, es])=>(
+                    <div className="fx" key={it}>
+                      <span className="n"><b>{it}</b><small>{en}</small></span>
+                      <span>{d}<br/><code>{es}</code></span>
+                      <button className="btn sm" title="Copia l'esempio, poi incollalo in una cella e cambia le celle" onClick={async ()=>{ const ok = await lezCopiaTesto(es); setAvviso(ok ? 'Esempio copiato: incollalo in una cella (Ctrl + V) e cambia le celle' : 'Non riesco a copiare'); }}>Copia</button>
+                    </div>))}
+                </div>);
+              })}
+            </div>
+            <div className="modal-foot" style={{marginTop:14}}><button className="btn" onClick={()=>setAiutoFormule(false)}>Chiudi</button></div>
+          </div>
+        </div>
+      )}
+      <div className="xl-area" ref={areaRef}>
         {errore ? (
           <div className="empty" style={{paddingTop:'14vh'}}><strong>Foglio non disponibile</strong>{errore}
             <div style={{marginTop:12}}><button className="btn" onClick={carica}>Riprova</button></div></div>
         ) : !Workbook ? (
           <div className="empty" style={{paddingTop:'14vh'}}>Apro il foglio di calcolo…</div>
         ) : (
-          <Workbook key={docId + ':' + rev} ref={wbRef} data={dati} onChange={onChange}
-            row={EXCEL_RIGHE} column={EXCEL_COL} addRows={50} lang="en" currency="€"
+          <Workbook key={docId + ':' + rev} ref={wbRef} data={dati} onChange={onChange} hooks={hooks}
+            row={EXCEL_RIGHE} column={EXCEL_COL} addRows={50} lang="en" currency="€" generateSheetId={xlNuovoIdFoglio} toolbarItems={barraScheda}
             showFormulaBar showSheetTabs/>
         )}
       </div>
@@ -8104,7 +9620,7 @@ function lezErrore(e){
   if(s === 400) return 'Richiesta rifiutata' + (e.message ? ': ' + e.message : '') + '. Se parla di credito, ricarica il saldo nella console di Anthropic.';
   return 'Non sono riuscito a scrivere gli appunti' + (e && e.message ? ' (' + e.message + ')' : '') + '.';
 }
-async function copiaTesto(t){
+async function lezCopiaTesto(t){
   try{ await navigator.clipboard.writeText(t); return true; }catch(e){
     try{ const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0;top:0';
       document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }catch(err){ return false; }
@@ -8771,11 +10287,11 @@ function LezionePanel({doc, onSalva, onInserisci}){
   };
   const copiaSelezione = async () => {
     const t = [...selez].sort((a, b) => a - b).map(i => L.current.segs[i]).filter(Boolean).map(g => g.text).join('\n');
-    const ok = await copiaTesto(t);
+    const ok = await lezCopiaTesto(t);
     setCopiato(ok ? 'Copiato ✓' : 'Copia non riuscita'); setTimeout(() => setCopiato(''), 2500);
   };
   const copiaTrascrizione = async () => {
-    const ok = await copiaTesto(L.current.segs.map(lezRiga).join('\n'));
+    const ok = await lezCopiaTesto(L.current.segs.map(lezRiga).join('\n'));
     setStato(ok ? 'Trascrizione copiata.' : 'Copia non riuscita.');
   };
   /* cronometro a zero quando non c'è niente di trascritto né registrato */
@@ -8790,7 +10306,7 @@ function LezionePanel({doc, onSalva, onInserisci}){
     setStato('Appunti messi nel documento, qui sotto: puoi modificarli come vuoi.');
   };
   const copiaPerClaude = async () => {
-    const ok = await copiaTesto(lezPromptManuale(rif.current.ctx, L.current.segs));
+    const ok = await lezCopiaTesto(lezPromptManuale(rif.current.ctx, L.current.segs));
     setStato(ok ? 'Copiato: incollalo in una chat con Claude, poi incolla la risposta negli appunti qui sotto.' : 'Copia non riuscita.');
   };
   const salvaImpost = () => {
@@ -9156,6 +10672,18 @@ function TitoloSez({titolo, chiusa, onGira, nascosto}){
 }
 
 /* ═══════════ app ═══════════ */
+/* ogni dispositivo ha un suo codice e un nome (iPhone, Mac…): serve a unire i testi scritti in contemporanea
+   su due dispositivi e a mostrare dove è aperto un documento */
+const DISPOSITIVO = (()=>{
+  let id = null;
+  try{ id = localStorage.getItem('quaderno:dispositivo'); if(!id){ id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); localStorage.setItem('quaderno:dispositivo', id); } }
+  catch(e){ id = 'd' + Math.random().toString(36).slice(2, 10); }
+  const ua = navigator.userAgent || '';
+  const nome = /iPhone/.test(ua) ? 'iPhone' : (/iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) ? 'iPad'
+    : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'PC Windows' : 'computer';
+  return {id, nome};
+})();
+
 function App(){
   const [user,setUser] = useState(HAS_FB? undefined : null);
   /* blocco con PIN / Face ID */
@@ -9238,6 +10766,7 @@ function App(){
   const [fmt,setFmt] = useState(FORMATO_DEF);
   const [modalFmt,setModalFmt] = useState(false);
   const [modalStorico,setModalStorico] = useState(false);
+  const [modalEsportaXl,setModalEsportaXl] = useState(false);
   const [copiaExcel,setCopiaExcel] = useState(null);     // tabella presa da un foglio Excel, da mettere in un documento
   const [sceltaLink,setSceltaLink] = useState(null);     // {quando}: sto scegliendo il documento da collegare
   const [provenienza,setProvenienza] = useState(null);   // documento da cui sono arrivato con un collegamento
@@ -9293,6 +10822,26 @@ function App(){
     return ()=>{ r.off('value', cb); clearTimeout(timer); clearInterval(t); };
   },[]);
 
+  /* ═══ scrivere su due dispositivi: ogni testo salvato porta la sua versione (corpoRev) e le ultime da cui viene (corpoStoria).
+     Quando arriva un testo che non è costruito su quello che ho io (o ho modifiche non ancora salvate), lo unisco. ═══ */
+  const corpoNoto = useRef({});                 // id → {rev, html, storia}: l'ultima versione del testo che conosco
+  const versioniCorpo = useRef(new Map());      // rev → html (le ultime viste)
+  const mieRev = useRef(new Set());             // versioni scritte da questo dispositivo
+  const riconciliaRef = useRef(null);
+  const conflittiVisti = useRef(new Set());
+  const [avvisoUnione,setAvvisoUnione] = useState(null);   // {id, nome}
+  const ricordaVersione = (rev, html) => {
+    if(!rev) return; const m = versioniCorpo.current; m.delete(rev); m.set(rev, html || '');
+    while(m.size > 80) m.delete(m.keys().next().value);
+  };
+  const arrivoDocumenti = (v) => {            // passa i documenti arrivati dal server per l'unione del testo
+    const f = riconciliaRef.current; if(!f) return v;
+    const n = {...v}, daSalvare = [];
+    Object.keys(n).forEach(id=>{ const r = f(id, n[id]); if(r && r.salva){ n[id] = r.doc; daSalvare.push([id, r.doc]); } });
+    if(daSalvare.length) setTimeout(()=>daSalvare.forEach(([id, d])=>saveDoc(id, d, true)), 0);
+    return n;
+  };
+
   /* caricamento dati */
   useEffect(()=>{
     if(HAS_FB){
@@ -9311,7 +10860,7 @@ function App(){
       const rs = fbDb.ref(ROOT+'/sezioni');
       const rd = fbDb.ref(ROOT+'/documenti');
       const a = rs.on('value', s=>{ arrivato = true; const v = s.val()||{}; setSezioni(v); setPronto(true); offDB.set(ROOT+':sezioni', v); });
-      const b = rd.on('value', s=>{ arrivato = true; const v = s.val()||{}; setDocumenti(v); offDB.set(ROOT+':documenti', v); });
+      const b = rd.on('value', s=>{ arrivato = true; const v = s.val()||{}; offDB.set(ROOT+':documenti', v); setDocumenti(arrivoDocumenti(v)); });
       return ()=>{ vivo = false; rs.off('value',a); rd.off('value',b); };
     } else {
       setSezioni(local.get(ROOT+':sezioni')||{});
@@ -9355,7 +10904,21 @@ function App(){
     salvaCopia();
   };
 
-  const saveDoc = useCallback((id,obj)=>{
+  const saveDoc = useCallback((id,obj,nuovaVersione)=>{
+    if(obj) obj = {...obj, modDa: DISPOSITIVO.nome, modDisp: DISPOSITIVO.id};   // da quale dispositivo arriva l'ultima modifica
+    // testo cambiato: nuova versione, con le precedenti da cui viene (serve per unire se scrivi anche su un altro dispositivo)
+    if(obj && HAS_FB){
+      const prima = documentiRef.current && documentiRef.current[id];
+      if(nuovaVersione || !prima || (obj.corpo || '') !== (prima.corpo || '')){
+        const noto = corpoNoto.current[id];
+        const prec = (noto && noto.rev) || obj.corpoRev || null;
+        const storia = [prec, ...((noto && noto.storia) || obj.corpoStoria || [])].filter(Boolean).filter((x,i,a)=>a.indexOf(x) === i).slice(0, 12);
+        const rev = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        obj = {...obj, corpoRev: rev, corpoStoria: storia};
+        corpoNoto.current[id] = {rev, html: obj.corpo || '', storia};
+        ricordaVersione(rev, obj.corpo || ''); mieRev.current.add(rev);
+      }
+    }
     setDocumenti(p=>{
       const prima = p[id];
       // se il documento si accorcia molto o viene eliminato, conservo com'era
@@ -9686,9 +11249,51 @@ function App(){
     if(!d || d.corpo === p.html) return;       // foglio sparito o niente di nuovo
     saveDoc(p.id, {...d, corpo:p.html, aggiornato: nowISO()});
   };
+  /* testo arrivato dal server: lo confronto con quello che conosco (e con quello che sto scrivendo) */
+  riconciliaRef.current = (id, inc) => {
+    if(!inc || typeof inc !== 'object') return null;
+    const noto = corpoNoto.current[id];
+    const loro = inc.corpo || '', ir = inc.corpoRev || null, iStoria = Array.isArray(inc.corpoStoria) ? inc.corpoStoria : [];
+    const p = corpoInAttesa.current, pend = (p && p.id === id) ? p.html : null;
+    ricordaVersione(ir, loro);
+    const aVideo = (html) => { const f = window.__rtApplica && window.__rtApplica[id]; if(f) try{ f(html); }catch(e){} };
+    // l'altro dispositivo ha unito e il paragrafo cambiato da tutti e due è rimasto nella sua versione: lo dico anche qui
+    const cf = inc.corpoConflitto;
+    if(cf && cf.con && cf.con === DISPOSITIVO.id && cf.t && !conflittiVisti.current.has(cf.t) && Math.abs(Date.now() - cf.t) < 120000){
+      conflittiVisti.current.add(cf.t); setAvvisoUnione({id, nome: cf.da || 'un altro dispositivo'});
+    }
+    if(!noto){ corpoNoto.current[id] = {rev: ir, html: loro, storia: iStoria}; return null; }
+    if(ir === noto.rev){ if(pend == null){ noto.html = loro; aVideo(loro); } return null; }       // stessa versione (cambiato altro)
+    const discende = !noto.rev || iStoria.includes(noto.rev);                   // costruita sopra la mia
+    const vecchia = !!ir && (noto.storia || []).includes(ir);                    // una versione superata rimessa da un dispositivo rimasto indietro
+    const mio = pend != null ? pend : noto.html;
+    const prima = noto;
+    corpoNoto.current[id] = {rev: ir, html: loro, storia: iStoria};
+    if(discende && pend == null){ aVideo(loro); return null; }                   // il caso normale: hai scritto sull'altro, qui no
+    if(!discende && !vecchia && pend == null && !mieRev.current.has(prima.rev)){ aVideo(loro); return null; }   // niente di questo dispositivo da difendere
+    let base;
+    if(discende) base = prima.html;
+    else if(vecchia) base = loro;
+    else {
+      const comune = iStoria.find(r => r === prima.rev || (prima.storia || []).includes(r));
+      base = comune ? (comune === prima.rev ? prima.html : (versioniCorpo.current.has(comune) ? versioniCorpo.current.get(comune) : null)) : null;
+    }
+    const u = unisciHtml(base, mio, loro);
+    if(pend != null){ clearTimeout(bodyTimer.current); corpoInAttesa.current = null; }
+    aVideo(u.html);
+    if(u.html === loro) return null;
+    if(u.conflitti){
+      try{ archivia({...inc, salvataPer: 'unione'}); }catch(e){}
+      setAvvisoUnione({id, nome: inc.modDa || 'un altro dispositivo'});
+    }
+    const doc2 = {...inc, corpo: u.html};
+    if(u.conflitti){ const tt = Date.now(); conflittiVisti.current.add(tt); doc2.corpoConflitto = {t: tt, da: DISPOSITIVO.nome, con: inc.modDisp || ''}; }
+    return {doc: doc2, salva: true};
+  };
   const onBody = (html, idDoc) => {
     const id = idDoc || (doc && doc.id);
     if(!id) return;
+    if(window.qScrivo) window.qScrivo();
     if(corpoInAttesa.current && corpoInAttesa.current.id !== id) salvaCorpo();   // mai mischiare due fogli
     corpoInAttesa.current = {id, html};
     clearTimeout(bodyTimer.current);
@@ -9971,6 +11576,7 @@ function App(){
 
     if(doc.tipo === 'excel') return (
       <ExcelFoglio doc={doc} salvato={salvato} onSalva={onExcel}
+        io={HAS_FB && user ? {uid: DISPOSITIVO.id, nome: DISPOSITIVO.nome, scrive: true} : null}
         onTitolo={t=>patchDoc({titolo:t})}
         indietro={provenienza && documenti[provenienza] ? '← ' + (documenti[provenienza].titolo || 'Indietro') : null}
         onChiudi={()=>{ if(!tornaIndietro()){ setSelDoc(null); setMobileView('nav'); } }}
@@ -9981,9 +11587,7 @@ function App(){
             {menuOpen && (
               <div className="doc-menu-pop">
                 <button onClick={()=>{setMenuOpen(false); setModalStorico(true);}}>Versioni precedenti…</button>
-                <button onClick={()=>{setMenuOpen(false); exportWord((doc.titolo||'foglio'), doc.titolo||'Foglio', applicaStampa(docToHtml(doc, sezioni[doc.sezioneId]), doc.stampa), fmt);}}>Esporta Word</button>
-                <button disabled={pdfBusy} onClick={async()=>{ setMenuOpen(false); setPdfBusy(true);
-                  await exportPdf(doc.titolo||'Foglio', applicaStampa(docToHtml(doc, sezioni[doc.sezioneId]), doc.stampa), doc.titolo||'foglio', fmt); setPdfBusy(false); }}>Esporta PDF</button>
+                <button onClick={()=>{setMenuOpen(false); setModalEsportaXl(true);}}>Esporta (Excel, PDF, Word)…</button>
                 <button onClick={()=>{setMenuOpen(false); duplicaDoc();}}>Duplica</button>
                 <button onClick={()=>{setMenuOpen(false); if(confirm('Trasformarlo in un appunto? Il foglio resta salvato e torna se lo rimetti di tipo Excel.')) patchDoc({tipo:'nota'});}}>Trasforma in appunto</button>
                 {doc.cestinato
@@ -10018,6 +11622,7 @@ function App(){
           <span className="spacer"></span>
           <span className="saved">{salvato}</span>
           <button className="btn sm hide-mobile" onClick={()=>setAnteprima(true)} title="Vedi le pagine e sistemale per la stampa">Anteprima</button>
+          <button className="btn sm hide-mobile" onClick={()=>copiaTesto(inner())} title="Copia il documento come testo semplice, da incollare su WhatsApp o in una mail">Copia testo</button>
           <button className="btn sm hide-mobile" onClick={()=>exportWord(fname, doc.titolo||'Documento', inner(), fmt)}>Word</button>
           <button className="btn sm hide-mobile" disabled={pdfBusy} onClick={async()=>{
             setPdfBusy(true);
@@ -10038,6 +11643,7 @@ function App(){
                 <button className="solo-mobile" disabled={pdfBusy} onClick={async()=>{ setMenuOpen(false); setPdfBusy(true);
                   await exportPdf(doc.titolo||'Documento', inner(), fname, fmt); setPdfBusy(false); }}>Esporta PDF</button>
                 <button className="solo-mobile" onClick={()=>{setMenuOpen(false); exportWord(fname, doc.titolo||'Documento', inner(), fmt);}}>Esporta Word</button>
+                <button className="solo-mobile" onClick={()=>{setMenuOpen(false); copiaTesto(inner());}}>Copia testo</button>
                 <button onClick={()=>{setMenuOpen(false); setModalStorico(true);}}>Versioni precedenti…</button>
                 <button onClick={()=>{setMenuOpen(false); setModalFmt(true);}}>Formato export…</button>
                 <button onClick={()=>{setMenuOpen(false); duplicaDoc();}}>Duplica</button>
@@ -10070,6 +11676,17 @@ function App(){
           )}
           <input className="title-in" value={doc.titolo} placeholder="Titolo del documento"
             onChange={e=>patchDoc({titolo:e.target.value})}/>
+          {HAS_FB && user && <PresenzaDoc docId={doc.id} io={{uid: DISPOSITIVO.id, nome: DISPOSITIVO.nome, scrive: true}}/>}
+          {avvisoUnione && avvisoUnione.id === doc.id && (
+            <div className="banner-doc unione">
+              <span>✋ Qui e su <b>{avvisoUnione.nome}</b> avete cambiato lo stesso paragrafo nello stesso momento: nel testo ne è rimasta una
+                versione, l'altra è in <b>Versioni precedenti</b>. Tutte le altre modifiche sono già unite.</span>
+              <span className="spacer"></span>
+              <button className="btn sm" onClick={()=>setModalStorico(true)}>Versioni precedenti</button>
+              <button className="btn sm ghost" onClick={()=>setAvvisoUnione(null)}>Ok</button>
+            </div>
+          )}
+          {doc.modDa && doc.modDisp && doc.modDisp !== DISPOSITIVO.id && <div className="mod-da">Ultima modifica da {doc.modDa}{doc.aggiornato ? ' · ' + new Date(doc.aggiornato).toLocaleString('it-IT', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : ''}</div>}
 
           <div className="meta-grid">
             <div className="f">
@@ -10620,6 +12237,9 @@ function App(){
             setCopiaExcel(null);
             alert('Tabella aggiunta in fondo a "' + (d.titolo || 'documento senza titolo') + '".');
           }}/>
+      )}
+      {modalEsportaXl && doc && doc.tipo === 'excel' && (
+        <EsportaExcelModal doc={doc} sezNome={sezioni[doc.sezioneId] ? sezioni[doc.sezioneId].nome : ''} fmt={fmt} onClose={()=>setModalEsportaXl(false)}/>
       )}
       {modalStorico && doc && (
         <StoricoModal doc={doc} onClose={()=>setModalStorico(false)}
