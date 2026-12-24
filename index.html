@@ -38,7 +38,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:885722046999:web:3167f76826a9e735633252"
 };
 window.DB_ROOT = "quaderno";   // ramo del Realtime Database
-window.APP_VER = "23 dic 2026 · fogli Excel come in Piani, testo unito tra dispositivi";   // versione, mostrata in fondo alla barra laterale
+window.APP_VER = "23 dic 2026 (2) · Invita: condividi un documento con un link";   // versione, mostrata in fondo alla barra laterale
 window.AUTH_EMAIL = "davide.lodi18@gmail.com";  // email precompilata al login
 </script>
 
@@ -956,6 +956,24 @@ body.col-trascino{cursor:col-resize;user-select:none;-webkit-user-select:none}
 @media(min-width:700px){ .pannello-file{align-items:center} }
 .avviso-breve{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:310;background:#16202b;color:#fff;padding:9px 16px;border-radius:20px;font-size:13.5px;transition:opacity .5s}
 .avviso-breve.via{opacity:0}
+/* ── condivisione: ospiti invitati a un documento, sola lettura ── */
+.chi-sono{font-size:11.5px;color:var(--ink-soft);padding:8px 12px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chi-sono b{font-weight:600}
+.inv-link{display:flex;gap:6px;align-items:center;margin:8px 0}
+.inv-link input{flex:1;min-width:0;font-size:12.5px}
+.inv-riga{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line-soft);font-size:13px}
+.inv-riga .chi{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inv-riga small{color:var(--muted)}
+.login .invito-nota{background:var(--accent-soft);color:#165689;border-radius:8px;padding:9px 11px;font-size:13px;line-height:1.45;margin:0 0 14px;text-align:left}
+.app.ospite .nav-group:first-child,.app.ospite .nav-add,.app.ospite .nav-item .edit,.app.ospite .new-row,.app.ospite .card-menu,
+.app.ospite .riga-cart.nuova,.app.ospite .riga-cart .ed,.app.ospite .solo-membri,.app.ospite .doc-bar .btn.ghost.hide-mobile{display:none!important}
+.app.sola .doc .title-in,.app.sola .doc .meta-grid,.app.sola .doc .rt-tools,.app.sola .doc .row,.app.sola .doc .lav-tools,.app.sola .doc .lav-sopra,
+.app.sola .doc-bar select{pointer-events:none}
+.app.sola .doc .add-line,.app.sola .doc .add-row,.app.sola .doc .rt-tools,.app.sola .nav-add,.app.sola .nav-item .edit,.app.sola .riga-cart.nuova,.app.sola .riga-cart .ed,
+.app.sola .card-menu,.app.sola .card-az,.app.sola .new-row .btn.primary,.app.sola .new-row .btn[title^="Scegli"],.app.sola .doc-bar .btn.ghost.hide-mobile,
+.app.sola .sec-h .link-btn:not(.odg-btn),.app.sola .banner-doc .btn,.app.sola .doc .row .x,.app.sola .doc .mover{display:none!important}
+.banner-sola{background:#eef1f4;color:#3f5464;font-size:12.5px;padding:7px 28px;border-bottom:1px solid var(--line-soft)}
+@media(max-width:900px){ .banner-sola{padding:7px 12px} }
 </style>
 </head>
 <body>
@@ -9237,13 +9255,235 @@ async function versioneOnline(){
   return m ? m[1] : null;
 }
 
-function Login(){
-  const [email,setEmail]=useState(window.AUTH_EMAIL||''); const [pw,setPw]=useState(''); const [err,setErr]=useState(''); const [busy,setBusy]=useState(false);
+const erroreAuth = (e) => {
+  const c = (e && e.code) || '';
+  if(c === 'auth/email-already-in-use') return 'Esiste già un account con questa email. Fallo entrare una volta: comparirà qui "in attesa" e potrai dargli un ruolo.';
+  if(c === 'auth/weak-password') return 'La password deve avere almeno 6 caratteri.';
+  if(c === 'auth/invalid-email') return 'L\'indirizzo email non è scritto bene.';
+  if(c === 'auth/operation-not-allowed' || c === 'auth/admin-restricted-operation') return 'Il proprietario del Quaderno deve ancora attivare l\'accesso con i link (Firebase → Authentication → Metodo di accesso → Anonimo).';
+  if(c === 'PERMISSION_DENIED' || /permission/i.test((e && e.message) || '')) return 'Il database ha rifiutato la modifica: controlla le regole di sicurezza.';
+  return 'Non riuscito: ' + ((e && e.message) || 'errore sconosciuto');
+};
+
+/* ═══════════ INVITI: un link per far collaborare qualcuno a UN documento ═══════════
+   quaderno/inviti/<codice> = {docId, permesso:'modifica'|'lettura', titolo, sezNome, creato, da}
+   Chi apre ?invito=<codice> entra (o si crea l'account) e diventa "ospite": in quaderno/utenti/<uid>/docs/<docId>
+   si scrive {codice, permesso}; le regole del database controllano che il codice esista e sia di quel documento,
+   e lasciano leggere (e, con "modifica", cambiare) solo quei documenti.
+   ?doc=<id> apre direttamente un documento (link per te, sui tuoi dispositivi). */
+const INVITO_KEY = 'quaderno:invito', APRI_KEY = 'quaderno:apriDoc', NOME_NUOVO_KEY = 'quaderno:nomeNuovo';
+const togliLocale = (k) => { try{ localStorage.removeItem(k); }catch(e){} };
+(() => {
+  try{
+    const u = new URL(location.href);
+    const inv = u.searchParams.get('invito'), d = u.searchParams.get('doc');
+    if(inv && /^[A-Za-z0-9]{12,40}$/.test(inv)) local.set(INVITO_KEY, inv);
+    if(d && /^[A-Za-z0-9_-]{1,60}$/.test(d)) local.set(APRI_KEY, d);
+    if(inv || d){ u.searchParams.delete('invito'); u.searchParams.delete('doc'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+  }catch(e){}
+})();
+const codiceInvito = () => {
+  const c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', a = new Uint32Array(22);
+  crypto.getRandomValues(a); return Array.from(a, x => c[x % c.length]).join('');
+};
+const linkApp = (q) => location.origin + location.pathname + '?' + q;
+const copiaLink = async (t) => {
+  try{ await navigator.clipboard.writeText(t); return true; }catch(e){
+    try{ const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0;top:0';
+      document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }catch(err){ return false; }
+  }
+};
+const quandoBreve = (iso) => { try{ return new Date(iso).toLocaleDateString('it-IT', {day:'numeric', month:'short'}); }catch(e){ return ''; } };
+
+function InvitoModal({doc, sezNome, puoInvitare, eAdmin, daChi, onClose}){
+  const [perm, setPerm] = useState('modifica');
+  const [inviti, setInviti] = useState(null);
+  const [ospiti, setOspiti] = useState(null);
+  const [nuovo, setNuovo] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);           // {ok, t}
+  useEffect(()=>{
+    if(!HAS_FB) { setInviti([]); setOspiti([]); return; }
+    const ri = fbDb.ref(ROOT + '/inviti'), ru = fbDb.ref(ROOT + '/utenti');
+    const a = ri.on('value', sn=>{ const v = sn.val() || {};
+      setInviti(Object.keys(v).filter(k=>v[k] && v[k].docId === doc.id).map(k=>({...v[k], codice:k})).sort((x,y)=>(y.creato||'').localeCompare(x.creato||''))); }, ()=>setInviti([]));
+    const b = ru.on('value', sn=>{ const v = sn.val() || {};
+      setOspiti(Object.values(v).filter(u=>u && u.uid && u.docs && u.docs[doc.id]).map(u=>({uid:u.uid, nome:u.nome, email:u.email, permesso:u.docs[doc.id].permesso}))); }, ()=>setOspiti([]));
+    return ()=>{ ri.off('value', a); ru.off('value', b); };
+  }, [doc.id]);
+  const avvisa = (ok, t) => { setMsg({ok, t}); setTimeout(()=>setMsg(m=>m && m.t === t ? null : m), 3500); };
+  const copia = async (url) => (await copiaLink(url)) ? avvisa(true, 'Link copiato: incollalo su WhatsApp, in una mail o dove vuoi.') : avvisa(false, 'Non riesco a copiare: tieni premuto sul link e copialo a mano.');
+  const manda = async (url) => {
+    try{ await navigator.share({url}); }catch(e){ if(!e || e.name !== 'AbortError') copia(url); }
+  };
+  /* prova come la vedrebbe un ospite: un secondo collegamento a Firebase, entrato senza account (anonimo), prova a leggere l'invito.
+     Se non ci riesce, mancano le regole nuove o l'accesso anonimo: il link non funzionerebbe e lo tolgo. */
+  const provaDaOspite = async (codice) => {
+    let app2 = null;
+    try{
+      app2 = firebase.initializeApp(CFG, 'prova-invito-' + Date.now());
+      try{ await app2.auth().signInAnonymously(); }
+      catch(e){ return (e && (e.code === 'auth/operation-not-allowed' || e.code === 'auth/admin-restricted-operation')) ? 'anonimo' : 'rete'; }
+      try{ const sn = await app2.database().ref(ROOT + '/inviti/' + codice).once('value'); return sn.val() ? 'ok' : 'regole'; }
+      catch(e){ return 'regole'; }
+    } finally {
+      if(app2){ try{ const u = app2.auth().currentUser; if(u) await u.delete(); }catch(e){} try{ await app2.delete(); }catch(e){} }
+    }
+  };
+  const crea = async () => {
+    setBusy(true); setMsg(null);
+    const codice = codiceInvito();
+    try{
+      await Promise.race([fbDb.ref(ROOT + '/inviti/' + codice).set({docId:doc.id, permesso:perm, titolo:doc.titolo || '', sezNome:sezNome || '', creato:nowISO(), da:daChi || ''}),
+        new Promise((_, ko)=>setTimeout(()=>ko(new Error('serve la connessione')), 10000))]);
+    }catch(e){ setBusy(false); avvisa(false, 'Non sono riuscito a creare il link: ' + erroreAuth(e)); return; }
+    const esito = await provaDaOspite(codice);
+    if(esito !== 'ok'){
+      fbDb.ref(ROOT + '/inviti/' + codice).remove().catch(()=>{});
+      setBusy(false);
+      avvisa(false, esito === 'anonimo' ? 'Manca l\'accesso con i link: Firebase → Authentication → Metodo di accesso → Anonimo → Attiva.'
+        : esito === 'regole' ? 'Mancano le regole nuove del database (Firebase → Realtime Database → Regole): senza, chi apre il link non vedrebbe niente.'
+        : 'Non sono riuscito a provare il link: controlla la connessione e riprova.');
+      return;
+    }
+    setNuovo(linkApp('invito=' + codice));
+    setBusy(false);
+  };
+  const linkMembri = linkApp('doc=' + encodeURIComponent(doc.id));
+  return (
+    <div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget) onClose();}}>
+      <div className="modal">
+        <h3>Invita a «{doc.titolo || 'Senza titolo'}»</h3>
+        {puoInvitare ? (<>
+          <p className="spazio-sub" style={{marginTop:0, lineHeight:1.5}}>
+            Chi apre il link scrive il suo nome e vede <b>solo questo documento</b>, non il resto del Quaderno. Non serve nessun account.
+          </p>
+          <div className="f">
+            <label>Cosa può fare</label>
+            <select value={perm} onChange={e=>{ setPerm(e.target.value); setNuovo(''); }}>
+              <option value="modifica">Può modificare questo documento</option>
+              <option value="lettura">Può solo leggerlo</option>
+            </select>
+          </div>
+          {!nuovo
+            ? <button className="btn primary" style={{width:'100%'}} disabled={busy || !HAS_FB} onClick={crea}>{busy ? 'Creo il link…' : 'Crea il link di invito'}</button>
+            : <>
+                <div className="inv-link">
+                  <input readOnly value={nuovo} onFocus={e=>e.target.select()}/>
+                  <button className="btn sm" onClick={()=>copia(nuovo)}>Copia</button>
+                  {navigator.share && <button className="btn sm primary" onClick={()=>manda(nuovo)}>Invia…</button>}
+                </div>
+                <div className="spazio-sub">Il link vale finché non lo revochi qui sotto: revocandolo, chi lo usa non vede più il documento.</div>
+              </>}
+        </>) : <p className="spazio-sub" style={{marginTop:0}}>Gli inviti li crea il proprietario del Quaderno.</p>}
+        {msg && <div className="spazio-sub" style={{marginTop:8, color: msg.ok ? 'var(--accent)' : '#a33a30'}}>{msg.t}</div>}
+
+        {inviti && inviti.length > 0 && (<>
+          <div className="sec-h" style={{marginTop:18}}><h3>Link attivi</h3><div className="rule"></div></div>
+          {inviti.map(x=>(
+            <div className="inv-riga" key={x.codice}>
+              <span className="chi">{x.permesso === 'modifica' ? 'Può modificare' : 'Solo lettura'} <small>· {x.da ? x.da + ', ' : ''}{quandoBreve(x.creato)}</small></span>
+              <button className="btn sm" onClick={()=>copia(linkApp('invito=' + x.codice))}>Copia</button>
+              {puoInvitare && <button className="btn sm danger" onClick={()=>{
+                if(confirm('Revocare questo link? Chi lo usa non vedrà più il documento.'))
+                  fbDb.ref(ROOT + '/inviti/' + x.codice).remove().catch(e=>avvisa(false, erroreAuth(e)));
+              }}>Revoca</button>}
+            </div>
+          ))}
+        </>)}
+        {ospiti && ospiti.length > 0 && (<>
+          <div className="sec-h" style={{marginTop:18}}><h3>Ospiti con accesso</h3><div className="rule"></div></div>
+          {ospiti.map(u=>(
+            <div className="inv-riga" key={u.uid}>
+              <span className="chi" title={u.email || ''}>{u.nome || u.email || 'Ospite'}{u.email ? <small> · {u.email}</small> : null}</span>
+              {eAdmin
+                ? <select className="btn sm" value={u.permesso} onChange={e=>fbDb.ref(ROOT + '/utenti/' + u.uid + '/docs/' + doc.id + '/permesso').set(e.target.value).catch(err=>avvisa(false, erroreAuth(err)))}>
+                    <option value="modifica">Modifica</option><option value="lettura">Solo lettura</option>
+                  </select>
+                : <small>{u.permesso === 'modifica' ? 'modifica' : 'solo lettura'}</small>}
+              {eAdmin && <button className="btn sm danger" onClick={()=>{
+                if(confirm('Togliere a ' + (u.nome || u.email) + ' l\'accesso a questo documento?'))
+                  fbDb.ref(ROOT + '/utenti/' + u.uid + '/docs/' + doc.id).remove().catch(e=>avvisa(false, erroreAuth(e)));
+              }}>Togli</button>}
+            </div>
+          ))}
+        </>)}
+
+        <div className="sec-h" style={{marginTop:18}}><h3>Link diretto per te</h3><div className="rule"></div></div>
+        <div className="inv-link">
+          <input readOnly value={linkMembri} onFocus={e=>e.target.select()}/>
+          <button className="btn sm" onClick={()=>copia(linkMembri)}>Copia</button>
+        </div>
+        <div className="spazio-sub">Apre questo documento sui tuoi dispositivi (per esempio da un promemoria o da una mail a te stesso). Agli altri non serve: per loro usa il link di invito.</div>
+        <div className="modal-foot" style={{marginTop:16}}><button className="btn" onClick={onClose}>Chiudi</button></div>
+      </div>
+    </div>
+  );
+}
+
+function SchermoAttesa({user, profilo, invito, avviso}){
+  if(invito && !avviso) return (
+    <div className="login">
+            <h1>Quaderno</h1>
+      <p>Apro il documento condiviso con te…</p>
+    </div>
+  );
+  const exOspite = profilo && profilo.ruolo === 'ospite';
+  return (
+    <div className="login">
+            <h1>Quaderno</h1>
+      <p>{exOspite ? 'Nessun documento condiviso con te' : 'Accesso non abilitato'}</p>
+      {avviso && <div className="invito-nota" style={{background:'#f7e9e8', color:'#7d2f28'}}>{avviso}</div>}
+      <div className="spazio-sub" style={{lineHeight:1.55, marginBottom:16}}>
+        Sei entrato come <b>{user.email}</b>. {exOspite
+          ? 'Non hai (più) accesso a nessun documento: chiedi un nuovo link a chi ti aveva invitato.'
+          : profilo
+          ? 'Questo Quaderno è personale: si entra solo con un link di invito a un documento. Chiedine uno a chi te l\'ha fatto conoscere.'
+          : 'Questo account non ha (o non ha più) accesso.'}
+      </div>
+      <button className="btn" style={{width:'100%'}} onClick={()=>fbAuth.signOut()}>Esci</button>
+    </div>
+  );
+}
+function Login({invito}){
+  const [email,setEmail]=useState(window.AUTH_EMAIL||''); const [pw,setPw]=useState(''); const [err,setErr]=useState(''); const [ok,setOk]=useState(''); const [busy,setBusy]=useState(false);
+  const [proprietario,setProprietario]=useState(!invito); const [nome,setNome]=useState(()=>local.get('quaderno:nomeOspite') || '');
+  /* chi arriva con un link di invito non crea nessun account: scrive il nome ed entra (accesso anonimo di Firebase) */
+  const entraOspite = () => {
+    setErr('');
+    if(!nome.trim()){ setErr('Scrivi il tuo nome: lo vedrà chi ti ha invitato.'); return; }
+    setBusy(true); local.set(NOME_NUOVO_KEY, nome.trim()); local.set('quaderno:nomeOspite', nome.trim());
+    fbAuth.signInAnonymously().catch(e=>{ togliLocale(NOME_NUOVO_KEY); setErr(erroreAuth(e)); setBusy(false); });
+  };
   const entra = () => {
-    setBusy(true); setErr('');
+    setBusy(true); setErr(''); setOk('');
     fbAuth.signInWithEmailAndPassword(email.trim(), pw)
       .catch(e=>{ setErr('Accesso non riuscito. Controlla email e password.'); setBusy(false); });
   };
+  const dimenticata = () => {
+    setErr(''); setOk('');
+    if(!email.trim()){ setErr('Scrivi prima la tua email qui sopra.'); return; }
+    fbAuth.sendPasswordResetEmail(email.trim())
+      .then(()=>setOk('Ti ho mandato un\'email per scegliere una nuova password.'))
+      .catch(()=>setErr('Non sono riuscito a mandare l\'email: controlla l\'indirizzo.'));
+  };
+  if(!proprietario) return (
+    <div className="login">
+      <h1>Quaderno</h1>
+      <p>Ti hanno condiviso un documento</p>
+      <div className="invito-nota">Non serve nessun account: scrivi il tuo nome e il documento si apre.</div>
+      <div className="f" style={{marginBottom:16}}>
+        <label>Il tuo nome</label>
+        <input autoFocus value={nome} onChange={e=>setNome(e.target.value)} autoComplete="name" placeholder="Come ti vedrà chi ti ha invitato"
+          onKeyDown={e=>{if(e.key==='Enter') entraOspite();}}/>
+      </div>
+      <button className="btn primary" style={{width:'100%'}} disabled={busy} onClick={entraOspite}>{busy?'Apro il documento…':'Apri il documento'}</button>
+      <div style={{marginTop:12,textAlign:'center'}}>
+        <button className="link-btn" onClick={()=>{ setProprietario(true); setErr(''); }}>Sei il proprietario del Quaderno? Entra</button>
+      </div>
+      {err && <div className="err">{err}</div>}
+    </div>
+  );
   return (
     <div className="login">
       <h1>Quaderno</h1>
@@ -9257,10 +9497,13 @@ function Login(){
         <input type="password" value={pw} onChange={e=>setPw(e.target.value)} autoComplete="current-password"
           onKeyDown={e=>{if(e.key==='Enter') entra();}}/>
       </div>
-      <button className="btn primary" style={{width:'100%'}} disabled={busy} onClick={entra}>
-        {busy?'Accesso in corso…':'Entra'}
-      </button>
+      <button className="btn primary" style={{width:'100%'}} disabled={busy} onClick={entra}>{busy?'Accesso in corso…':'Entra'}</button>
+      <div style={{marginTop:12,textAlign:'center'}}>
+        {invito && <button className="link-btn" style={{marginRight:14}} onClick={()=>{ setProprietario(false); setErr(''); }}>← Apri il documento condiviso</button>}
+        <button className="link-btn" onClick={dimenticata}>Password dimenticata?</button>
+      </div>
       {err && <div className="err">{err}</div>}
+      {ok && <div className="err" style={{color:'var(--accent)'}}>{ok}</div>}
     </div>
   );
 }
@@ -10686,6 +10929,59 @@ const DISPOSITIVO = (()=>{
 
 function App(){
   const [user,setUser] = useState(HAS_FB? undefined : null);
+  /* chi è: il proprietario del Quaderno (admin) oppure un ospite invitato ad alcuni documenti (ramo "utenti") */
+  const [profilo,setProfilo] = useState(HAS_FB ? undefined : {ruolo:'admin', nome:''});
+  const membro = !!(profilo && profilo.ruolo==='admin');
+  let puoScrivere = membro;
+  const eAdmin = membro;
+  const docsOspite = (HAS_FB && profilo && !membro && profilo.docs) || null;
+  const ospite = !!(docsOspite && Object.keys(docsOspite).length);
+  const ospiteRef = useRef(null); ospiteRef.current = ospite ? docsOspite : null;
+  const chiaveOspite = ospite ? Object.keys(docsOspite).sort().join(',') : '';
+  const scriveRef = useRef(puoScrivere); scriveRef.current = puoScrivere;
+  const nomeRef = useRef(''); nomeRef.current = (profilo && profilo.nome) || '';
+  useEffect(()=>{
+    if(!HAS_FB) return;
+    setProfilo(undefined);
+    if(!user) return;
+    const r = fbDb.ref(ROOT+'/utenti/'+user.uid);
+    let vivo = true, stacca = null;
+    const provvisorio = () => ({uid:user.uid, email:user.email||'', nome:(user.email||'').split('@')[0], ruolo:'admin', provvisorio:true});
+    offDB.get(ROOT+':profilo:'+user.uid).then(p=>{ if(vivo && p) setProfilo(x=>x === undefined ? p : x); });   // senza rete: com'era l'ultima volta
+    const ascolta = () => {
+      if(!vivo) return;
+      // il database non lascia leggere il ramo "utenti" (regole vecchie, prima di mettere quelle nuove): resto il proprietario come prima
+      const cb = r.on('value', sn=>{ if(vivo){ const v = sn.val() || null; setProfilo(v); offDB.set(ROOT+':profilo:'+user.uid, v); } }, ()=>{ if(vivo) setProfilo(provvisorio()); });
+      stacca = () => r.off('value', cb);
+    };
+    r.once('value').then(sn=>{
+      if(sn.val()) return;
+      // prima volta: il primo che entra è il proprietario (lo consentono le regole solo se non c'è ancora nessuno), chi arriva con un invito è ospite
+      const base = {uid:user.uid, email:user.email||'', nome:local.get(NOME_NUOVO_KEY) || (user.email||'').split('@')[0], creato:nowISO()};
+      togliLocale(NOME_NUOVO_KEY);
+      if(local.get(INVITO_KEY)) return r.set({...base, ruolo:'ospite'}).catch(()=>r.set({...base, ruolo:'attesa'}));
+      return r.set({...base, ruolo:'admin'}).catch(()=>r.set({...base, ruolo:'attesa'})).catch(()=>{ if(vivo) setProfilo(provvisorio()); vivo = false; });
+    }).catch(()=>{}).then(ascolta);
+    return ()=>{ vivo = false; if(stacca) stacca(); };
+  },[user]);
+  /* link di invito: appena si sa chi è, lo uso */
+  const [avvisoInvito,setAvvisoInvito] = useState('');
+  useEffect(()=>{
+    if(!HAS_FB || !user || !profilo) return;
+    const codice = local.get(INVITO_KEY);
+    if(!codice) return;
+    fbDb.ref(ROOT + '/inviti/' + codice).once('value').then(sn=>{
+      const inv = sn.val();
+      if(!inv || !inv.docId){ setAvvisoInvito('Questo link di invito non è più valido: chiedine uno nuovo a chi te l\'ha mandato.'); return; }
+      if(membro){ local.set(APRI_KEY, inv.docId); return; }            // è il proprietario: apro il documento e basta
+      const gia = profilo.docs && profilo.docs[inv.docId];
+      if(gia && gia.permesso === inv.permesso){ local.set(APRI_KEY, inv.docId); return; }
+      return fbDb.ref(ROOT + '/utenti/' + user.uid + '/docs/' + inv.docId)
+        .set({codice, permesso:inv.permesso, titolo:inv.titolo || '', sezNome:inv.sezNome || '', aggiunto:nowISO()})
+        .then(()=>local.set(APRI_KEY, inv.docId));
+    }).catch(e=>setAvvisoInvito('Non sono riuscito ad aprire l\'invito (' + ((e && e.message) || 'errore') + ').'))
+      .then(()=>togliLocale(INVITO_KEY));
+  },[user, !!profilo, membro]);
   /* blocco con PIN / Face ID */
   const [bloccato,setBloccato] = useState(()=>!!bloccoCfg());
   const [modalBlocco,setModalBlocco] = useState(false);
@@ -10732,6 +11028,8 @@ function App(){
 
   const [selSez,setSelSez] = useState(null);      // id sezione o 'ATTIVITA'
   const [selDoc,setSelDoc] = useState(null);
+  if(ospite) puoScrivere = !!(selDoc && docsOspite[selDoc] && docsOspite[selDoc].permesso === 'modifica');
+  const [modalInvito,setModalInvito] = useState(false);
   const [q,setQ] = useState('');
   const [modalSez,setModalSez] = useState(null);  // {sezione|null}
   const [modalNew,setModalNew] = useState(false);
@@ -10775,7 +11073,7 @@ function App(){
 
   useEffect(()=>{
     if(HAS_FB){
-      if(!user) return;
+      if(!user || (!membro && !ospite)) return;
       const r = fbDb.ref(ROOT+'/formato');
       const cb = r.on('value', sn=>{ if(sn.val()) setFmt({...FORMATO_DEF, ...sn.val()}); });
       return ()=>r.off('value',cb);
@@ -10783,10 +11081,11 @@ function App(){
       const v = local.get(ROOT+':formato');
       if(v) setFmt({...FORMATO_DEF, ...v});
     }
-  },[user]);
+  },[user,membro,ospite]);
 
   const salvaFmt = (nuovo) => {
     setFmt(nuovo); setModalFmt(false);
+    if(!scriveRef.current) return;                 // un ospite lo cambia solo per sé, finché resta aperta la pagina
     if(HAS_FB) scriviFB(ROOT+'/formato', nuovo);
     else local.set(ROOT+':formato', nuovo);
   };
@@ -10845,7 +11144,7 @@ function App(){
   /* caricamento dati */
   useEffect(()=>{
     if(HAS_FB){
-      if(!user) return;
+      if(!user || !membro) return;
       let vivo = true, arrivato = false;
       // prima la copia sul dispositivo (si apre subito, anche senza rete), poi i dati veri dal server
       Promise.all([offDB.get(ROOT+':sezioni'), offDB.get(ROOT+':documenti'), codaCarica()]).then(([sz, dc, coda])=>{
@@ -10867,10 +11166,34 @@ function App(){
       setDocumenti(local.get(ROOT+':documenti')||{});
       setPronto(true);
     }
-  },[user]);
+  },[user,membro]);
+
+  /* ospite: ascolto uno per uno i documenti condivisi con lui (non può leggere il resto) */
+  useEffect(()=>{
+    if(!HAS_FB || !user || !chiaveOspite) return;
+    setDocumenti({});
+    const offs = chiaveOspite.split(',').map(id=>{
+      const r = fbDb.ref(ROOT + '/documenti/' + id);
+      const via = () => setDocumenti(p=>{ if(!p[id]) return p; const n = {...p}; delete n[id]; return n; });
+      const cb = r.on('value', sn=>{ const v = sn.val(); if(v){ const x = arrivoDocumenti({[id]: v}); setDocumenti(p=>({...p, [id]: x[id]})); } else via(); }, via);
+      return ()=>r.off('value', cb);
+    });
+    return ()=>offs.forEach(f=>f());
+  },[user, chiaveOspite]);
+  useEffect(()=>{
+    if(!chiaveOspite) return;
+    const sz = {};
+    Object.values(documenti).forEach(d=>{
+      if(!d || sz[d.sezioneId]) return;
+      const info = docsOspite[d.id] || {};
+      sz[d.sezioneId] = {id:d.sezioneId, nome:info.sezNome || 'Condivisi con te', descrizione:'Condivisi con te', colore:'var(--accent)', ordine:0};
+    });
+    setSezioni(sz); setPronto(true);
+  },[documenti, chiaveOspite]);
 
   /* scritture */
   const saveSez = useCallback((id,obj)=>{
+    if(!scriveRef.current) return;
     setSezioni(p=>{ const n={...p}; if(obj) n[id]=obj; else delete n[id];
       if(!HAS_FB) local.set(ROOT+':sezioni', n); return n; });
     if(HAS_FB) scriviFB(ROOT+'/sezioni/'+id, obj||null);
@@ -10905,7 +11228,9 @@ function App(){
   };
 
   const saveDoc = useCallback((id,obj,nuovaVersione)=>{
-    if(obj) obj = {...obj, modDa: DISPOSITIVO.nome, modDisp: DISPOSITIVO.id};   // da quale dispositivo arriva l'ultima modifica
+    const og = ospiteRef.current;                   // ospite: scrive solo nei documenti condivisi con "modifica", e non li elimina
+    if(!scriveRef.current && !(og && obj && og[id] && og[id].permesso === 'modifica')) return;
+    if(obj) obj = {...obj, modDa: og ? (nomeRef.current || 'Ospite') : DISPOSITIVO.nome, modDisp: DISPOSITIVO.id};   // da quale dispositivo arriva l'ultima modifica
     // testo cambiato: nuova versione, con le precedenti da cui viene (serve per unire se scrivi anche su un altro dispositivo)
     if(obj && HAS_FB){
       const prima = documentiRef.current && documentiRef.current[id];
@@ -10937,6 +11262,15 @@ function App(){
     setSalvato('Salvato'); setTimeout(()=>setSalvato(''), 1600);
   },[]);
 
+  /* aperto da un link (?doc= o invito): appena il documento c'è, lo apro */
+  useEffect(()=>{
+    const id = local.get(APRI_KEY);
+    if(!id || !documenti[id]) return;
+    togliLocale(APRI_KEY);
+    const d = documenti[id];
+    setSelSez(d.sezioneId); setSelDoc(id); setQ(''); setMobileView('doc');
+  },[documenti]);
+
   /* selezione iniziale */
   useEffect(()=>{
     if(!pronto || selSez) return;
@@ -10949,7 +11283,7 @@ function App(){
 
   /* primo avvio: sezioni di partenza */
   useEffect(()=>{
-    if(!pronto) return;
+    if(!pronto || ospiteRef.current || (HAS_FB && !membro)) return;
     if(Object.keys(sezioni).length===0 && !local.get(ROOT+':seed')){
       local.set(ROOT+':seed', true);
       [['Controlling','Reporting, chiusure, analisi scostamenti',COLORS[0]],
@@ -10959,7 +11293,7 @@ function App(){
         const id=uid(); saveSez(id,{id,nome,descrizione,colore,ordine:i});
       });
     }
-  },[pronto,sezioni,saveSez]);
+  },[pronto,sezioni,saveSez,membro]);
 
   const sezList = useMemo(()=>Object.values(sezioni).filter(x=>!x.cestinata)
     .sort((a,b)=>(a.ordine||0)-(b.ordine||0)),[sezioni]);
@@ -11287,7 +11621,7 @@ function App(){
       setAvvisoUnione({id, nome: inc.modDa || 'un altro dispositivo'});
     }
     const doc2 = {...inc, corpo: u.html};
-    if(u.conflitti){ const tt = Date.now(); conflittiVisti.current.add(tt); doc2.corpoConflitto = {t: tt, da: DISPOSITIVO.nome, con: inc.modDisp || ''}; }
+    if(u.conflitti){ const tt = Date.now(); conflittiVisti.current.add(tt); doc2.corpoConflitto = {t: tt, da: ospiteRef.current ? (nomeRef.current || 'Ospite') : DISPOSITIVO.nome, con: inc.modDisp || ''}; }
     return {doc: doc2, salva: true};
   };
   const onBody = (html, idDoc) => {
@@ -11431,7 +11765,9 @@ function App(){
   };
 
   if(user===undefined) return <div style={{padding:40,color:'var(--muted)'}}>Caricamento…</div>;
-  if(HAS_FB && !user) return <Login/>;
+  if(HAS_FB && !user) return <Login invito={!!local.get(INVITO_KEY)}/>;
+  if(HAS_FB && profilo===undefined) return <div style={{padding:40,color:'var(--muted)'}}>Caricamento…</div>;
+  if(HAS_FB && !membro && !ospite) return <SchermoAttesa user={user} profilo={profilo} invito={!!local.get(INVITO_KEY)} avviso={avvisoInvito}/>;
 
   /* ordine del giorno come testo semplice, per mandarlo in un messaggio */
   const testoOdg = (d) => {
@@ -11576,7 +11912,7 @@ function App(){
 
     if(doc.tipo === 'excel') return (
       <ExcelFoglio doc={doc} salvato={salvato} onSalva={onExcel}
-        io={HAS_FB && user ? {uid: DISPOSITIVO.id, nome: DISPOSITIVO.nome, scrive: true} : null}
+        io={HAS_FB && user ? {uid: DISPOSITIVO.id, nome: ospite ? (nomeRef.current || 'Ospite') : DISPOSITIVO.nome, scrive: puoScrivere} : null}
         onTitolo={t=>patchDoc({titolo:t})}
         indietro={provenienza && documenti[provenienza] ? '← ' + (documenti[provenienza].titolo || 'Indietro') : null}
         onChiudi={()=>{ if(!tornaIndietro()){ setSelDoc(null); setMobileView('nav'); } }}
@@ -11586,15 +11922,16 @@ function App(){
             <button className="btn ghost sm" onClick={e=>{e.stopPropagation(); setMenuOpen(o=>!o);}} title="Altro">⋯</button>
             {menuOpen && (
               <div className="doc-menu-pop">
+                {HAS_FB && membro && <button onClick={()=>{setMenuOpen(false); setModalInvito(true);}}>Invita / link…</button>}
                 <button onClick={()=>{setMenuOpen(false); setModalStorico(true);}}>Versioni precedenti…</button>
                 <button onClick={()=>{setMenuOpen(false); setModalEsportaXl(true);}}>Esporta (Excel, PDF, Word)…</button>
-                <button onClick={()=>{setMenuOpen(false); duplicaDoc();}}>Duplica</button>
-                <button onClick={()=>{setMenuOpen(false); if(confirm('Trasformarlo in un appunto? Il foglio resta salvato e torna se lo rimetti di tipo Excel.')) patchDoc({tipo:'nota'});}}>Trasforma in appunto</button>
+                <button className="solo-membri" onClick={()=>{setMenuOpen(false); duplicaDoc();}}>Duplica</button>
+                <button className="solo-membri" onClick={()=>{setMenuOpen(false); if(confirm('Trasformarlo in un appunto? Il foglio resta salvato e torna se lo rimetti di tipo Excel.')) patchDoc({tipo:'nota'});}}>Trasforma in appunto</button>
                 {doc.cestinato
-                  ? <button onClick={()=>{setMenuOpen(false); ripristinaDoc(doc.id);}}>Ripristina</button>
-                  : <button onClick={()=>{setMenuOpen(false); archiviaDoc(doc.id, !doc.archiviato);}}>
+                  ? <button className="solo-membri" onClick={()=>{setMenuOpen(false); ripristinaDoc(doc.id);}}>Ripristina</button>
+                  : <button className="solo-membri" onClick={()=>{setMenuOpen(false); archiviaDoc(doc.id, !doc.archiviato);}}>
                       {doc.archiviato? 'Togli dall\'archivio' : 'Archivia'}</button>}
-                <button className="danger" onClick={()=>{setMenuOpen(false); eliminaDoc();}}>
+                <button className="danger solo-membri" onClick={()=>{setMenuOpen(false); eliminaDoc();}}>
                   {doc.cestinato? 'Elimina per sempre' : 'Elimina'}</button>
               </div>
             )}
@@ -11629,6 +11966,7 @@ function App(){
             await exportPdf(doc.titolo||'Documento', inner(), fname, fmt);
             setPdfBusy(false);
           }}>{pdfBusy ? 'PDF…' : 'PDF'}</button>
+          {HAS_FB && membro && <button className="btn sm hide-mobile" onClick={()=>setModalInvito(true)} title="Un link per far collaborare qualcuno a questo documento">Invita</button>}
           <button className="btn ghost sm hide-mobile" onClick={duplicaDoc} title="Duplica come nuovo">Duplica</button>
           {!doc.cestinato && <button className="btn ghost sm hide-mobile" onClick={()=>archiviaDoc(doc.id, !doc.archiviato)}
             title={doc.archiviato? 'Rimettilo negli elenchi' : 'Mettilo da parte senza eliminarlo'}>
@@ -11645,19 +11983,21 @@ function App(){
                 <button className="solo-mobile" onClick={()=>{setMenuOpen(false); exportWord(fname, doc.titolo||'Documento', inner(), fmt);}}>Esporta Word</button>
                 <button className="solo-mobile" onClick={()=>{setMenuOpen(false); copiaTesto(inner());}}>Copia testo</button>
                 <button onClick={()=>{setMenuOpen(false); setModalStorico(true);}}>Versioni precedenti…</button>
+                {HAS_FB && membro && <button className="solo-mobile" onClick={()=>{setMenuOpen(false); setModalInvito(true);}}>Invita / link…</button>}
                 <button onClick={()=>{setMenuOpen(false); setModalFmt(true);}}>Formato export…</button>
-                <button onClick={()=>{setMenuOpen(false); duplicaDoc();}}>Duplica</button>
+                <button className="solo-membri" onClick={()=>{setMenuOpen(false); duplicaDoc();}}>Duplica</button>
                 {doc.cestinato
-                  ? <button onClick={()=>{setMenuOpen(false); ripristinaDoc(doc.id);}}>Ripristina</button>
-                  : <button onClick={()=>{setMenuOpen(false); archiviaDoc(doc.id, !doc.archiviato);}}>
+                  ? <button className="solo-membri" onClick={()=>{setMenuOpen(false); ripristinaDoc(doc.id);}}>Ripristina</button>
+                  : <button className="solo-membri" onClick={()=>{setMenuOpen(false); archiviaDoc(doc.id, !doc.archiviato);}}>
                       {doc.archiviato? 'Togli dall\'archivio' : 'Archivia'}</button>}
-                <button className="danger" onClick={()=>{setMenuOpen(false); eliminaDoc();}}>
+                <button className="danger solo-membri" onClick={()=>{setMenuOpen(false); eliminaDoc();}}>
                   {doc.cestinato? 'Elimina per sempre' : 'Elimina'}</button>
               </div>
             )}
           </div>
         </div>
 
+        {!puoScrivere && <div className="banner-sola">Sei in sola lettura: puoi consultare, copiare ed esportare, ma non modificare.</div>}
         <div className="doc">
           {doc.cestinato && (
             <div className="banner-doc cest">
@@ -11676,7 +12016,7 @@ function App(){
           )}
           <input className="title-in" value={doc.titolo} placeholder="Titolo del documento"
             onChange={e=>patchDoc({titolo:e.target.value})}/>
-          {HAS_FB && user && <PresenzaDoc docId={doc.id} io={{uid: DISPOSITIVO.id, nome: DISPOSITIVO.nome, scrive: true}}/>}
+          {HAS_FB && user && <PresenzaDoc docId={doc.id} io={{uid: DISPOSITIVO.id, nome: ospite ? (nomeRef.current || 'Ospite') : DISPOSITIVO.nome, scrive: puoScrivere}}/>}
           {avvisoUnione && avvisoUnione.id === doc.id && (
             <div className="banner-doc unione">
               <span>✋ Qui e su <b>{avvisoUnione.nome}</b> avete cambiato lo stesso paragrafo nello stesso momento: nel testo ne è rimasta una
@@ -11689,7 +12029,7 @@ function App(){
           {doc.modDa && doc.modDisp && doc.modDisp !== DISPOSITIVO.id && <div className="mod-da">Ultima modifica da {doc.modDa}{doc.aggiornato ? ' · ' + new Date(doc.aggiornato).toLocaleString('it-IT', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : ''}</div>}
 
           <div className="meta-grid">
-            <div className="f">
+            <div className="f solo-membri">
               <label>Sezione</label>
               <select value={doc.sezioneId} onChange={e=>patchDoc({sezioneId:e.target.value})}>
                 {albero.map(x=><option key={x.s.id} value={x.s.id}>{'\u00a0\u00a0\u00a0'.repeat(x.liv)}{x.liv ? '↳ ' : ''}{x.s.nome}</option>)}
@@ -11771,19 +12111,21 @@ function App(){
               <div className={'sec-h' + (secChiusa('disegno') ? ' chiusa' : '')}><TitoloSez titolo="Disegno" chiusa={secChiusa('disegno')} onGira={() => giraSec('disegno')}/><div className="rule"></div></div>
               <div style={{display: secChiusa('disegno') ? 'none' : undefined}}><Lavagna docKey={doc.id} value={doc.disegno} onChange={dis=>onDisegno(dis, doc.id)}/></div>
               <div className={'sec-h' + (secChiusa('appunti') ? ' chiusa' : '')}><TitoloSez titolo="Appunti" chiusa={secChiusa('appunti')} onGira={() => giraSec('appunti')}/><div className="rule"></div></div>
-              <div style={{display: secChiusa('appunti') ? 'none' : undefined}}><RichText docKey={doc.id} value={doc.corpo} onChange={onBody} placeholder="Note sul disegno…"/></div>
+              <div style={{display: secChiusa('appunti') ? 'none' : undefined}}><RichText docKey={doc.id} value={doc.corpo} onChange={onBody} ro={!puoScrivere} placeholder="Note sul disegno…"/></div>
             </>
           ) : doc.tipo==='lezione' ? (
             <>
-              <LezionePanel key={doc.id} doc={doc} onSalva={onLezione} onInserisci={inserisciLezione}/>
+              {puoScrivere && !ospite
+                ? <LezionePanel key={doc.id} doc={doc} onSalva={onLezione} onInserisci={inserisciLezione}/>
+                : <div className="empty" style={{margin:'6px 0 14px'}}>Ascolto, trascrizione e registrazione li usa il proprietario del Quaderno: qui sotto trovi gli appunti della lezione.</div>}
               <div className={'sec-h' + (secChiusa('appunti') ? ' chiusa' : '')}><TitoloSez titolo="Appunti" chiusa={secChiusa('appunti')} onGira={() => giraSec('appunti')}/><div className="rule"></div></div>
-              <div style={{display: secChiusa('appunti') ? 'none' : undefined}}><RichText key={'lez' + rtVer} docKey={doc.id} value={doc.corpo} onChange={onBody}
+              <div style={{display: secChiusa('appunti') ? 'none' : undefined}}><RichText key={'lez' + rtVer} docKey={doc.id} value={doc.corpo} onChange={onBody} ro={!puoScrivere}
                 placeholder="Gli appunti della lezione arrivano qui con «Metti nel documento»; puoi scriverci anche tu…"/></div>
             </>
           ) : (
             <>
               <div className={'sec-h' + (secChiusa('appunti') ? ' chiusa' : '')}><TitoloSez titolo={isMeet?'Note della riunione':'Appunti'} chiusa={secChiusa('appunti')} onGira={() => giraSec('appunti')}/><div className="rule"></div></div>
-              <div style={{display: secChiusa('appunti') ? 'none' : undefined}}><RichText docKey={doc.id} value={doc.corpo} onChange={onBody}
+              <div style={{display: secChiusa('appunti') ? 'none' : undefined}}><RichText docKey={doc.id} value={doc.corpo} onChange={onBody} ro={!puoScrivere}
                 placeholder={isMeet?'Cosa è stato detto, numeri, osservazioni…':'Scrivi qui…'}/></div>
             </>
           )}
@@ -11950,7 +12292,7 @@ function App(){
     : (window.innerWidth<=900 && mobileView==='nav' && col==='doc') ? ' hide-m' : '';
 
   return (
-    <div className="app" style={{'--w-sez': larg.sez + 'px', '--w-lista': larg.lista + 'px'}}>
+    <div className={'app'+(puoScrivere?'':' sola')+(ospite?' ospite':'')} style={{'--w-sez': larg.sez + 'px', '--w-lista': larg.lista + 'px'}}>
       {HAS_FB && user && (!inLinea || inCoda > 0) && (
         <div className={'fuori-linea'+(inLinea?' invio':'')}>
           {inLinea
@@ -11990,7 +12332,7 @@ function App(){
             </button>
           </div>
           <div className="nav-group">
-            <div className="nav-label">Sezioni</div>
+            <div className="nav-label">{ospite ? 'Condivisi con te' : 'Sezioni'}</div>
             {radici.map(s=>(
               <button key={s.id} className={'nav-item'+(selSez===s.id?' on':'')+(dragSu===s.id?' drop':'')}
                 onClick={()=>{setSelSez(s.id);setSelDoc(null);setQ('');setCartella(null);}}
@@ -12007,6 +12349,7 @@ function App(){
             <button className="nav-add" onClick={()=>setModalSez({sezione:null})}>+ Nuova sezione</button>
           </div>
         </div>
+        {ospite && <div className="chi-sono" style={{whiteSpace:"normal"}} title={user.email}><b>{(profilo && profilo.nome) || user.email}</b> · ospite<br/>Vedi solo i documenti condivisi con te.</div>}
         <div className="sidebar-foot">
           <button onClick={()=>setModalFmt(true)}>Formato export</button>
           <button onClick={()=>setModalBlocco(true)} title="PIN e Face ID / Touch ID">Blocco</button>
@@ -12238,6 +12581,8 @@ function App(){
             alert('Tabella aggiunta in fondo a "' + (d.titolo || 'documento senza titolo') + '".');
           }}/>
       )}
+      {modalInvito && doc && <InvitoModal doc={doc} sezNome={(sezioni[doc.sezioneId] || {}).nome || ''} eAdmin={eAdmin}
+        puoInvitare={eAdmin} daChi={nomeRef.current} onClose={()=>setModalInvito(false)}/>}
       {modalEsportaXl && doc && doc.tipo === 'excel' && (
         <EsportaExcelModal doc={doc} sezNome={sezioni[doc.sezioneId] ? sezioni[doc.sezioneId].nome : ''} fmt={fmt} onClose={()=>setModalEsportaXl(false)}/>
       )}
